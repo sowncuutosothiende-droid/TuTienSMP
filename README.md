@@ -23,6 +23,8 @@ Chép file .jar vào `plugins/` rồi khởi động lại server.
 - `/tongmon tao <tên>` (20 linh thạch), `moi <người>`, `vao`, `roi`, `info`
 - `/tutien reload`: tải lại config (op)
 
+Cảnh giới (11 bậc): Phàm Nhân, Luyện Khí, Trúc Cơ, Kim Đan, Nguyên Anh, Hóa Thần, Luyện Hư, Hợp Thể, Đại Thừa, Độ Kiếp, Chân Tiên. Tên cảnh giới hiện trong bảng Tab (`show-realm-in-tab`).
+
 Chỉnh cảnh giới và chỉ số trong `plugins/TuTienSMP/config.yml`.
 
 Linh thạch: đào quặng (25%), giết quái (20%), trảm Yêu Vương (50).

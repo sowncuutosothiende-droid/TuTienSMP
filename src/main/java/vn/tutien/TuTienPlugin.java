@@ -227,6 +227,17 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
             max.addModifier(new AttributeModifier(healthKey, bonus,
                     AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.ANY));
         }
+        updateTab(p);
+    }
+
+    // Hiện cảnh giới trước tên trong bảng Tab
+    private void updateTab(Player p) {
+        if (!getConfig().getBoolean("show-realm-in-tab", true)) {
+            p.playerListName(null);
+            return;
+        }
+        p.playerListName(Items.text("&8[" + getConfig().getString("realm-color", "&e")
+                + realmName(realm(p)) + "&8] &f" + p.getName()));
     }
 
     private static void say(CommandSender to, String text, NamedTextColor color) {

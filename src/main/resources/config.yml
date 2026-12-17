@@ -15,6 +15,13 @@ realms:
   - { name: "Kim Đan",   cost: 2000,  chance: 0.5, health: 14 }
   - { name: "Nguyên Anh", cost: 6000, chance: 0.4, health: 20 }
   - { name: "Hóa Thần",  cost: 15000, chance: 0.3, health: 30 }
+  # Các cảnh giới cao (thêm ở bản 1.3.0). Chỉ nên thêm vào CUỐI danh sách,
+  # chèn vào giữa sẽ làm lệch cảnh giới của người chơi đã có.
+  - { name: "Luyện Hư",  cost: 40000,   chance: 0.25, health: 40 }
+  - { name: "Hợp Thể",   cost: 100000,  chance: 0.2,  health: 50 }
+  - { name: "Đại Thừa",  cost: 250000,  chance: 0.15, health: 60 }
+  - { name: "Độ Kiếp",   cost: 600000,  chance: 0.1,  health: 80 }
+  - { name: "Chân Tiên", cost: 1500000, chance: 0.05, health: 100 }
 
 # Bật true thì chiêu thức phải học từ bí tịch (Khinh Công Bí Tịch, Hỏa Cầu Quyết...) mới dùng được
 skills-need-book: false
@@ -23,3 +30,7 @@ skills-need-book: false
 # Tạm thời đồ dùng hình vanilla. Khi đã cài resource pack TuTienPack, bật true
 # để mỗi món dùng model riêng (tutien:<id>). Đồ cũ cần lấy lại mới đổi hình.
 use-item-model: false
+
+# Hiện cảnh giới trước tên người chơi trong bảng Tab
+show-realm-in-tab: true
+realm-color: "&e"
