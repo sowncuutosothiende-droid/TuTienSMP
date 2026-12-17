@@ -53,10 +53,11 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
     private final List<Realm> realms = new ArrayList<>();
     private final Set<UUID> meditating = new HashSet<>();
     private NamespacedKey realmKey, qiKey, healthKey, stoneKey, rootKey, pillKey, bossKey,
-            bonusKey, skillsKey, boostMultKey, boostUntilKey;
+            bonusKey, skillsKey, boostMultKey, boostUntilKey, guideKey;
     private final Map<String, Long> cooldowns = new HashMap<>();
     private Sects sects;
     private Items items;
+    private Guide guide;
 
     private static final String[] ROOTS = {"Kim", "Mộc", "Thủy", "Hỏa", "Thổ", "Thiên"};
 
@@ -74,6 +75,8 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
         skillsKey = new NamespacedKey(this, "skills");
         boostMultKey = new NamespacedKey(this, "boost_mult");
         boostUntilKey = new NamespacedKey(this, "boost_until");
+        guideKey = new NamespacedKey(this, "guide_given");
+        guide = new Guide(this);
         sects = new Sects(this);
         getCommand("tongmon").setExecutor(sects);
         getServer().getPluginManager().registerEvents(sects, this);
@@ -299,6 +302,7 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
         switch (sub) {
             case "" -> say(p, status(p), NamedTextColor.GOLD);
             case "check" -> check(p, p);
+            case "sach" -> giveGuide(p, true);
             case "kho" -> {
                 if (!p.hasPermission("tutien.admin")) say(p, "Bạn không có quyền.", NamedTextColor.RED);
                 else items.openKho(p);
@@ -535,7 +539,7 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
         if (!command.getName().equalsIgnoreCase("tutien")) return List.of();
         List<String> options = new ArrayList<>();
         if (args.length == 1) {
-            options.addAll(Arrays.asList("check", "toa", "dotpha", "chieu", "mua", "top"));
+            options.addAll(Arrays.asList("check", "sach", "toa", "dotpha", "chieu", "mua", "top"));
             if (sender.hasPermission("tutien.admin")) options.addAll(Arrays.asList("kho", "give", "boss", "reload"));
         } else if (args.length == 2) {
             switch (args[0].toLowerCase()) {
@@ -626,6 +630,27 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
     public void onJoin(PlayerJoinEvent e) {
         applyHealth(e.getPlayer());
         root(e.getPlayer());
+        if (getConfig().getBoolean("guide-book-on-first-join", true)
+                && !e.getPlayer().getPersistentDataContainer().has(guideKey)) {
+            giveGuide(e.getPlayer(), false);
+        }
+    }
+
+    // Tặng sách "Tu Tiên Nhập Môn"
+    private void giveGuide(Player p, boolean byCommand) {
+        if (byCommand) {
+            String key = p.getUniqueId() + ":sach";
+            long left = cooldowns.getOrDefault(key, 0L) - System.currentTimeMillis();
+            if (left > 0) {
+                say(p, "Chờ " + (left / 1000 + 1) + " giây nữa mới lấy sách được.", NamedTextColor.RED);
+                return;
+            }
+            cooldowns.put(key, System.currentTimeMillis() + 60_000L);
+        }
+        p.getPersistentDataContainer().set(guideKey, PersistentDataType.BOOLEAN, true);
+        items.give(p, guide.book());
+        say(p, byCommand ? "Đã nhận sách Tu Tiên Nhập Môn."
+                : "Chào mừng đạo hữu! Bạn được tặng sách Tu Tiên Nhập Môn, mở ra đọc nhé.", NamedTextColor.LIGHT_PURPLE);
     }
 
     @EventHandler

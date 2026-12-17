@@ -1,11 +1,11 @@
 name: TuTienSMP
-version: 1.3.0
+version: 1.4.0
 main: vn.tutien.TuTienPlugin
 api-version: '1.21'
 commands:
   tutien:
     description: Lệnh tu tiên
-    usage: "/tutien [check|toa|dotpha|chieu|mua|top|kho|give|boss|reload]"
+    usage: "/tutien [check|sach|toa|dotpha|chieu|mua|top|kho|give|boss|reload]"
     aliases: [tt]
   tongmon:
     description: Lệnh tông môn

@@ -11,6 +11,7 @@ Chép file .jar vào `plugins/` rồi khởi động lại server.
 
 ## Lệnh
 - `/tutien` (hoặc `/tt`): xem cảnh giới
+- `/tutien sach`: lấy sách hướng dẫn Tu Tiên Nhập Môn (tự tặng khi vào lần đầu)
 - `/tutien check [người]`: kiểm tra tu vi chi tiết (người khác chỉ xem được cảnh giới, op xem đầy đủ)
 - `/tutien toa`: bật/tắt đả tọa
 - `/tutien dotpha`: đột phá

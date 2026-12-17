@@ -34,3 +34,6 @@ use-item-model: false
 # Hiện cảnh giới trước tên người chơi trong bảng Tab
 show-realm-in-tab: true
 realm-color: "&e"
+
+# Tặng sách "Tu Tiên Nhập Môn" khi người chơi vào server lần đầu (lấy lại: /tt sach)
+guide-book-on-first-join: true
