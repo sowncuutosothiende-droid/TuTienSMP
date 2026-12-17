@@ -53,7 +53,7 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
     private final List<Realm> realms = new ArrayList<>();
     private final Set<UUID> meditating = new HashSet<>();
     private NamespacedKey realmKey, qiKey, healthKey, stoneKey, rootKey, pillKey, bossKey,
-            bonusKey, skillsKey, boostMultKey, boostUntilKey, guideKey, ascendedKey;
+            bonusKey, skillsKey, boostMultKey, boostUntilKey, guideKey, ascendedKey, guideVerKey;
     private final Map<String, Long> cooldowns = new HashMap<>();
     private Sects sects;
     private Items items;
@@ -82,6 +82,7 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
         boostUntilKey = new NamespacedKey(this, "boost_until");
         guideKey = new NamespacedKey(this, "guide_given");
         ascendedKey = new NamespacedKey(this, "ascended");
+        guideVerKey = new NamespacedKey(this, "guide_version");
         guide = new Guide(this);
         effects = new Effects(this);
         sects = new Sects(this);
@@ -788,9 +789,16 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
         applyFlight(e.getPlayer());
         events.showBar(e.getPlayer());
         effects.join(e.getPlayer(), realm(e.getPlayer()), isAscended(e.getPlayer()));
-        if (getConfig().getBoolean("guide-book-on-first-join", true)
-                && !e.getPlayer().getPersistentDataContainer().has(guideKey)) {
-            giveGuide(e.getPlayer(), false);
+        if (getConfig().getBoolean("guide-book-on-first-join", true)) {
+            Player jp = e.getPlayer();
+            int ver = jp.getPersistentDataContainer().getOrDefault(guideVerKey, PersistentDataType.INTEGER, 0);
+            if (!jp.getPersistentDataContainer().has(guideKey)) {
+                giveGuide(jp, false);
+            } else if (ver < Guide.VERSION) {
+                jp.getPersistentDataContainer().set(guideVerKey, PersistentDataType.INTEGER, Guide.VERSION);
+                items.give(jp, guide.book());
+                say(jp, "Sách Tu Tiên Nhập Môn đã được cập nhật nội dung mới, mở ra xem nhé!", NamedTextColor.LIGHT_PURPLE);
+            }
         }
     }
 
@@ -806,6 +814,7 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
             cooldowns.put(key, System.currentTimeMillis() + 60_000L);
         }
         p.getPersistentDataContainer().set(guideKey, PersistentDataType.BOOLEAN, true);
+        p.getPersistentDataContainer().set(guideVerKey, PersistentDataType.INTEGER, Guide.VERSION);
         items.give(p, guide.book());
         say(p, byCommand ? "Đã nhận sách Tu Tiên Nhập Môn."
                 : "Chào mừng đạo hữu! Bạn được tặng sách Tu Tiên Nhập Môn, mở ra đọc nhé.", NamedTextColor.LIGHT_PURPLE);

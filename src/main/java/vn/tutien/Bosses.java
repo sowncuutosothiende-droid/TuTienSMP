@@ -131,6 +131,16 @@ final class Bosses implements Listener {
         }
     }
 
+    /** Tên boss không màu, cho sách hướng dẫn. */
+    List<String> names() {
+        List<String> out = new ArrayList<>();
+        for (Def d : defs.values()) {
+            out.add(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                    .serialize(Items.text(d.rawName())));
+        }
+        return out;
+    }
+
     java.util.Collection<String> ids() {
         return defs.keySet();
     }
