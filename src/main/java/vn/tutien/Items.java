@@ -352,6 +352,7 @@ final class Items implements Listener {
         }
 
         if (!apply(p, d, u)) return;
+        plugin.effects().itemUse(p, d.category());
 
         if (d.cooldown() > 0) pdc.set(cdKey(d.id()), PersistentDataType.LONG, now + d.cooldown() * 1000);
         if (d.consume()) {
@@ -629,6 +630,7 @@ final class Items implements Listener {
         }
         if (e.getEntity() instanceof LivingEntity victim) {
             for (PotionEffect eff : d.hitEffects()) victim.addPotionEffect(eff);
+            plugin.effects().weaponHit(victim, Effects.color(d.realm()));
         }
     }
 

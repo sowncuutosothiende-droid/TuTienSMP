@@ -37,3 +37,15 @@ realm-color: "&e"
 
 # Tặng sách "Tu Tiên Nhập Môn" khi người chơi vào server lần đầu (lấy lại: /tt sach)
 guide-book-on-first-join: true
+
+# Hiệu ứng hình ảnh & âm thanh (true = bật)
+effects:
+  enabled: true          # tắt hết
+  meditation: true       # linh khí xoắn ốc khi đả tọa
+  realm-aura: true       # hào quang dưới chân theo màu cảnh giới
+  aura-min-realm: 3      # từ cảnh giới số mấy thì có hào quang (3 = Kim Đan)
+  tribulation: true      # thiên kiếp khi đột phá: mây, 3 đạo sét, tiêu đề, cột sáng
+  broadcast-sound: true  # cả server nghe tiếng chuông khi có người đột phá
+  skills: true           # hiệu ứng chiêu thức
+  items: true            # hiệu ứng khi dùng vật phẩm, chém bằng pháp bảo
+  boss: true             # hiệu ứng Yêu Vương xuất thế / bị trảm

@@ -58,6 +58,9 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
     private Sects sects;
     private Items items;
     private Guide guide;
+    private Effects effects;
+    private final Set<UUID> tribulating = new HashSet<>();
+    private final Set<UUID> bosses = new HashSet<>();
 
     private static final String[] ROOTS = {"Kim", "Mộc", "Thủy", "Hỏa", "Thổ", "Thiên"};
 
@@ -77,6 +80,7 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
         boostUntilKey = new NamespacedKey(this, "boost_until");
         guideKey = new NamespacedKey(this, "guide_given");
         guide = new Guide(this);
+        effects = new Effects(this);
         sects = new Sects(this);
         getCommand("tongmon").setExecutor(sects);
         getServer().getPluginManager().registerEvents(sects, this);
@@ -88,6 +92,9 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
         getServer().getScheduler().runTaskTimer(this, () -> {
             tickMeditation();
             items.tickPassive();
+            for (Player pl : getServer().getOnlinePlayers()) effects.aura(pl, realm(pl));
+            bosses.removeIf(id -> !(getServer().getEntity(id) instanceof LivingEntity b) || !b.isValid());
+            for (UUID id : bosses) effects.bossAura((LivingEntity) getServer().getEntity(id));
         }, 20L, 20L);
         getServer().getOnlinePlayers().forEach(p -> { applyHealth(p); root(p); });
     }
@@ -254,13 +261,17 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
                 + " | Linh thạch: " + stones(p);
     }
 
+    Effects effects() {
+        return effects;
+    }
+
     private void tickMeditation() {
         double gain = getConfig().getDouble("qi-per-second", 2);
         for (UUID id : meditating) {
             Player p = getServer().getPlayer(id);
             if (p == null) continue;
             setQi(p, qi(p) + gain * (root(p).equals("Thiên") ? 2 : 1) * boostMult(p));
-            p.getWorld().spawnParticle(Particle.END_ROD, p.getLocation().add(0, 1, 0), 8, 0.5, 0.7, 0.5, 0.01);
+            effects.meditate(p, realm(p));
             p.sendActionBar(Component.text("Đang đả tọa... " + status(p), NamedTextColor.AQUA));
         }
     }
@@ -312,6 +323,7 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
                     say(p, "Bạn đã xuất định.", NamedTextColor.YELLOW);
                 } else {
                     meditating.add(p.getUniqueId());
+                    effects.meditateStart(p);
                     say(p, "Bắt đầu đả tọa. Di chuyển hoặc bị đánh sẽ ngắt.", NamedTextColor.AQUA);
                 }
             }
@@ -336,9 +348,18 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
             say(p, "Chưa đủ linh khí. " + status(p), NamedTextColor.RED);
             return;
         }
+        if (!tribulating.add(p.getUniqueId())) {
+            say(p, "Bạn đang độ kiếp!", NamedTextColor.RED);
+            return;
+        }
         meditating.remove(p.getUniqueId());
-        p.getWorld().strikeLightningEffect(p.getLocation()); // chỉ hiệu ứng, không gây cháy
+        effects.tribulation(p, r + 1, () -> {
+            tribulating.remove(p.getUniqueId());
+            if (p.isOnline() && realm(p) == r && qi(p) >= next.cost()) resolveBreakthrough(p, r, next);
+        });
+    }
 
+    private void resolveBreakthrough(Player p, int r, Realm next) {
         double bonus = pillBonus(p);
         clearPillBonus(p);
 
@@ -348,10 +369,12 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
             applyHealth(p);
             getServer().broadcast(Component.text(
                     p.getName() + " đã đột phá " + next.name() + "!", NamedTextColor.GOLD));
+            effects.breakthroughSuccess(p, r + 1);
         } else {
             setQi(p, qi(p) - next.cost() * getConfig().getDouble("fail-loss", 0.3));
             p.setHealth(Math.max(1, p.getHealth() / 2));
             say(p, "Độ kiếp thất bại! Bạn bị thương và mất một phần linh khí.", NamedTextColor.RED);
+            effects.breakthroughFail(p);
         }
     }
 
@@ -393,15 +416,18 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
             case "khinhcong" -> {
                 p.setVelocity(p.getLocation().getDirection().multiply(1.6).setY(0.9));
                 p.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, 100, 0));
+                effects.skill(p, id, null);
             }
             case "hoacau" -> {
                 SmallFireball ball = p.launchProjectile(SmallFireball.class);
                 ball.setIsIncendiary(false);
+                effects.skill(p, id, null);
+                effects.trail(ball, Particle.FLAME, 60);
             }
             case "hoixuan" -> {
                 AttributeInstance max = p.getAttribute(Attribute.MAX_HEALTH);
                 if (max != null) p.setHealth(Math.min(max.getValue(), p.getHealth() + 10));
-                p.getWorld().spawnParticle(Particle.HEART, p.getLocation().add(0, 2, 0), 8, 0.4, 0.3, 0.4);
+                effects.skill(p, id, null);
             }
             case "loiphap" -> {
                 if (!(p.getTargetEntity(20) instanceof LivingEntity target)) {
@@ -409,6 +435,7 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
                     return;
                 }
                 target.getWorld().strikeLightningEffect(target.getLocation());
+                effects.skill(p, id, target);
                 target.damage(14, p);
             }
         }
@@ -569,7 +596,8 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
             say(p, "Bạn không có quyền.", NamedTextColor.RED);
             return;
         }
-        p.getWorld().spawn(p.getLocation(), Husk.class, boss -> {
+        effects.bossSpawn(p.getLocation());
+        Husk spawned = p.getWorld().spawn(p.getLocation(), Husk.class, boss -> {
             boss.customName(Component.text("Yêu Vương", NamedTextColor.DARK_RED));
             boss.setCustomNameVisible(true);
             boss.setAdult();
@@ -579,6 +607,7 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
             boss.getAttribute(Attribute.ATTACK_DAMAGE).setBaseValue(12);
             boss.setHealth(300);
         });
+        bosses.add(spawned.getUniqueId());
         getServer().broadcast(Component.text("Yêu Vương đã xuất thế!", NamedTextColor.DARK_RED));
     }
 
@@ -618,6 +647,7 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
             addStones(killer, 50);
             setQi(killer, qi(killer) + 500);
             getServer().broadcast(Component.text(killer.getName() + " đã trảm Yêu Vương!", NamedTextColor.GOLD));
+            effects.bossDeath(e.getEntity().getLocation());
             return;
         }
         if (ThreadLocalRandom.current().nextDouble() < 0.2) addStones(killer, 1);
@@ -656,5 +686,6 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         meditating.remove(e.getPlayer().getUniqueId());
+        tribulating.remove(e.getPlayer().getUniqueId());
     }
 }
