@@ -53,7 +53,7 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
     private final List<Realm> realms = new ArrayList<>();
     private final Set<UUID> meditating = new HashSet<>();
     private NamespacedKey realmKey, qiKey, healthKey, stoneKey, rootKey, pillKey, bossKey,
-            bonusKey, skillsKey, boostMultKey, boostUntilKey, guideKey;
+            bonusKey, skillsKey, boostMultKey, boostUntilKey, guideKey, ascendedKey;
     private final Map<String, Long> cooldowns = new HashMap<>();
     private Sects sects;
     private Items items;
@@ -79,6 +79,7 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
         boostMultKey = new NamespacedKey(this, "boost_mult");
         boostUntilKey = new NamespacedKey(this, "boost_until");
         guideKey = new NamespacedKey(this, "guide_given");
+        ascendedKey = new NamespacedKey(this, "ascended");
         guide = new Guide(this);
         effects = new Effects(this);
         sects = new Sects(this);
@@ -92,7 +93,10 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
         getServer().getScheduler().runTaskTimer(this, () -> {
             tickMeditation();
             items.tickPassive();
-            for (Player pl : getServer().getOnlinePlayers()) effects.aura(pl, realm(pl));
+            for (Player pl : getServer().getOnlinePlayers()) {
+                effects.aura(pl, realm(pl));
+                if (isAscended(pl)) effects.immortalAura(pl);
+            }
             bosses.removeIf(id -> !(getServer().getEntity(id) instanceof LivingEntity b) || !b.isValid());
             for (UUID id : bosses) effects.bossAura((LivingEntity) getServer().getEntity(id));
         }, 20L, 20L);
@@ -232,7 +236,8 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
         for (AttributeModifier mod : new ArrayList<>(max.getModifiers())) {
             if (mod.getKey().equals(healthKey)) max.removeModifier(mod);
         }
-        double bonus = realms.get(realm(p)).health();
+        double bonus = realms.get(realm(p)).health()
+                + (isAscended(p) ? getConfig().getDouble("ascension.health", 20) : 0);
         if (bonus > 0) {
             max.addModifier(new AttributeModifier(healthKey, bonus,
                     AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.ANY));
@@ -246,8 +251,9 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
             p.playerListName(null);
             return;
         }
-        p.playerListName(Items.text("&8[" + getConfig().getString("realm-color", "&e")
-                + realmName(realm(p)) + "&8] &f" + p.getName()));
+        String tag = isAscended(p) ? getConfig().getString("ascension.tab", "&6✦ Tiên Nhân ✦")
+                : getConfig().getString("realm-color", "&e") + realmName(realm(p));
+        p.playerListName(Items.text("&8[" + tag + "&8] &f" + p.getName()));
     }
 
     private static void say(CommandSender to, String text, NamedTextColor color) {
@@ -298,6 +304,37 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
             return true;
         }
 
+        // /tutien set <người> <canhgioi|linhkhi> <giá trị>  (op, để thử)
+        if (sub.equals("set")) {
+            if (!sender.hasPermission("tutien.admin")) {
+                say(sender, "Bạn không có quyền.", NamedTextColor.RED);
+                return true;
+            }
+            Player target = args.length > 1 ? getServer().getPlayer(args[1]) : null;
+            if (target == null || args.length < 4) {
+                say(sender, "Dùng: /tutien set <người> <canhgioi|linhkhi> <giá trị>", NamedTextColor.YELLOW);
+                return true;
+            }
+            switch (args[2].toLowerCase()) {
+                case "canhgioi" -> {
+                    int r = realmIndex(args[3]);
+                    target.getPersistentDataContainer().set(realmKey, PersistentDataType.INTEGER, r);
+                    applyHealth(target);
+                    say(sender, "Đã đặt " + target.getName() + " thành " + realmName(r) + ".", NamedTextColor.GREEN);
+                }
+                case "linhkhi" -> {
+                    try {
+                        setQi(target, Double.parseDouble(args[3]));
+                        say(sender, "Đã đặt linh khí của " + target.getName() + " = " + args[3], NamedTextColor.GREEN);
+                    } catch (NumberFormatException ex) {
+                        say(sender, "Giá trị không hợp lệ.", NamedTextColor.RED);
+                    }
+                }
+                default -> say(sender, "Chỉ có: canhgioi, linhkhi", NamedTextColor.RED);
+            }
+            return true;
+        }
+
         if (sub.equals("check") && args.length > 1) {
             Player target = getServer().getPlayer(args[1]);
             if (target == null) say(sender, "Người chơi không online.", NamedTextColor.RED);
@@ -328,6 +365,7 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
                 }
             }
             case "dotpha" -> breakthrough(p);
+            case "phithang" -> ascend(p);
             case "chieu" -> skill(p, args.length > 1 ? args[1].toLowerCase() : "");
             case "mua" -> buy(p, args.length > 1 ? args[1].toLowerCase() : "");
             case "top" -> top(p);
@@ -376,6 +414,54 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
             say(p, "Độ kiếp thất bại! Bạn bị thương và mất một phần linh khí.", NamedTextColor.RED);
             effects.breakthroughFail(p);
         }
+    }
+
+    // ===== Phi thăng: sau cảnh giới cao nhất =====
+    boolean isAscended(Player p) {
+        return p.getPersistentDataContainer().has(ascendedKey);
+    }
+
+    private void ascend(Player p) {
+        if (isAscended(p)) {
+            say(p, "Bạn đã là Tiên Nhân.", NamedTextColor.GOLD);
+            return;
+        }
+        int r = realm(p);
+        if (r + 1 < realms.size()) {
+            say(p, "Phải đạt " + realmName(realms.size() - 1) + " mới có thể phi thăng. Hiện tại: " + realmName(r),
+                    NamedTextColor.RED);
+            return;
+        }
+        double cost = getConfig().getDouble("ascension.cost", 3000000);
+        if (qi(p) < cost) {
+            say(p, "Cần " + (long) cost + " linh khí để phi thăng. Hiện có: " + (long) qi(p), NamedTextColor.RED);
+            return;
+        }
+        if (!tribulating.add(p.getUniqueId())) {
+            say(p, "Bạn đang độ kiếp!", NamedTextColor.RED);
+            return;
+        }
+        meditating.remove(p.getUniqueId());
+        effects.ascension(p, () -> {
+            tribulating.remove(p.getUniqueId());
+            if (!p.isOnline() || qi(p) < cost) return;
+            setQi(p, qi(p) - cost);
+            p.getPersistentDataContainer().set(ascendedKey, PersistentDataType.BOOLEAN, true);
+            applyHealth(p);
+            applyFlight(p);
+            effects.ascended(p);
+            getServer().broadcast(Items.text("&6&l✦ " + p.getName() + " đã phi thăng thành Tiên Nhân! ✦"));
+        });
+    }
+
+    private void applyFlight(Player p) {
+        if (!isAscended(p) || !getConfig().getBoolean("ascension.flight", true)) return;
+        if (p.getGameMode() == GameMode.SURVIVAL || p.getGameMode() == GameMode.ADVENTURE) p.setAllowFlight(true);
+    }
+
+    @EventHandler
+    public void onGameMode(org.bukkit.event.player.PlayerGameModeChangeEvent e) {
+        getServer().getScheduler().runTask(this, () -> applyFlight(e.getPlayer()));
     }
 
     // Chiêu thức: tốn linh khí, có hồi chiêu, mở theo cảnh giới
@@ -514,7 +600,8 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
         double q = qi(p);
 
         viewer.sendMessage(Items.text("&6&l====== Kiểm Tra Tu Vi: &e" + p.getName() + " &6&l======"));
-        viewer.sendMessage(Items.text("&7Cảnh giới: &e&l" + realmName(r) + " &8(" + (r + 1) + "/" + realms.size() + ")"));
+        viewer.sendMessage(Items.text("&7Cảnh giới: &e&l" + realmName(r) + " &8(" + (r + 1) + "/" + realms.size() + ")"
+                + (isAscended(p) ? " &6&l✦ TIÊN NHÂN ✦" : "")));
         viewer.sendMessage(Items.text("&7Linh căn: &d" + root(p) + " linh căn"
                 + (root(p).equals("Thiên") ? " &8(x2 tốc độ tu luyện)" : "")));
         AttributeInstance max = p.getAttribute(Attribute.MAX_HEALTH);
@@ -539,7 +626,14 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
                     ? "&a» Linh khí đã đủ! Dùng /tutien dotpha để độ kiếp."
                     : "&8» Còn thiếu " + (long) (next.cost() - q) + " linh khí."));
         } else {
-            viewer.sendMessage(Items.text("&7Linh khí: &b" + (long) q + " &6(Đã đạt đỉnh phong)"));
+            double cost = getConfig().getDouble("ascension.cost", 3000000);
+            if (isAscended(p)) {
+                viewer.sendMessage(Items.text("&7Linh khí: &b" + (long) q + " &6(Đã phi thăng)"));
+            } else {
+                viewer.sendMessage(Items.text("&7Linh khí: &b" + (long) q + "&7/&b" + (long) cost + " &6(phi thăng)"));
+                viewer.sendMessage(Items.text(q >= cost ? "&6» Đủ linh khí! Dùng /tutien phithang để phi thăng."
+                        : "&8» Còn thiếu " + (long) (cost - q) + " linh khí để phi thăng."));
+            }
         }
 
         viewer.sendMessage(Items.text("&7Linh thạch: &b" + stones(p)));
@@ -566,15 +660,17 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
         if (!command.getName().equalsIgnoreCase("tutien")) return List.of();
         List<String> options = new ArrayList<>();
         if (args.length == 1) {
-            options.addAll(Arrays.asList("check", "sach", "toa", "dotpha", "chieu", "mua", "top"));
-            if (sender.hasPermission("tutien.admin")) options.addAll(Arrays.asList("kho", "give", "boss", "reload"));
+            options.addAll(Arrays.asList("check", "sach", "toa", "dotpha", "phithang", "chieu", "mua", "top"));
+            if (sender.hasPermission("tutien.admin")) options.addAll(Arrays.asList("kho", "give", "set", "boss", "reload"));
         } else if (args.length == 2) {
             switch (args[0].toLowerCase()) {
                 case "chieu" -> options.addAll(SKILLS);
                 case "mua" -> options.addAll(Arrays.asList("tukhi", "hoihuyet", "dokiep"));
-                case "check", "give" -> getServer().getOnlinePlayers().forEach(pl -> options.add(pl.getName()));
+                case "check", "give", "set" -> getServer().getOnlinePlayers().forEach(pl -> options.add(pl.getName()));
                 default -> { }
             }
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("set") && sender.hasPermission("tutien.admin")) {
+            options.addAll(Arrays.asList("canhgioi", "linhkhi"));
         } else if (args.length == 3 && args[0].equalsIgnoreCase("give") && sender.hasPermission("tutien.admin")) {
             items.all().forEach(d -> options.add(d.id()));
         }
@@ -660,6 +756,7 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
     public void onJoin(PlayerJoinEvent e) {
         applyHealth(e.getPlayer());
         root(e.getPlayer());
+        applyFlight(e.getPlayer());
         if (getConfig().getBoolean("guide-book-on-first-join", true)
                 && !e.getPlayer().getPersistentDataContainer().has(guideKey)) {
             giveGuide(e.getPlayer(), false);

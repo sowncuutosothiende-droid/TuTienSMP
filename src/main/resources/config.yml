@@ -44,8 +44,19 @@ effects:
   meditation: true       # linh khí xoắn ốc khi đả tọa
   realm-aura: true       # hào quang dưới chân theo màu cảnh giới
   aura-min-realm: 3      # từ cảnh giới số mấy thì có hào quang (3 = Kim Đan)
-  tribulation: true      # thiên kiếp khi đột phá: mây, 3 đạo sét, tiêu đề, cột sáng
+  tribulation: true      # thiên kiếp khi đột phá: mây kiếp, 3-9 đạo lôi theo cảnh giới, sóng xung kích
+  tribulation-storm: true   # độ kiếp từ Luyện Hư trở lên làm cả thế giới nổi giông
+  tribulation-damage: 0     # sát thương mỗi đạo lôi (0 = chỉ hiệu ứng, không bao giờ làm chết)
+  announce-min-realm: 5     # độ kiếp lên cảnh giới số này trở lên thì báo cả server (5 = Hóa Thần)
+  ascension: true        # màn phi thăng: tiên môn, cột kim quang, bay lên
   broadcast-sound: true  # cả server nghe tiếng chuông khi có người đột phá
   skills: true           # hiệu ứng chiêu thức
   items: true            # hiệu ứng khi dùng vật phẩm, chém bằng pháp bảo
   boss: true             # hiệu ứng Yêu Vương xuất thế / bị trảm
+
+# Phi thăng: đạt cảnh giới cuối (Chân Tiên) + đủ linh khí, gõ /tutien phithang
+ascension:
+  cost: 3000000          # linh khí cần
+  health: 20             # máu cộng thêm sau phi thăng (2 = 1 tim)
+  flight: true           # Tiên Nhân được bay ở chế độ sinh tồn
+  tab: "&6✦ Tiên Nhân ✦"  # tên hiện trong bảng Tab

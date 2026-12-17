@@ -111,17 +111,156 @@ final class Effects {
 
     // ======================= ĐỘ KIẾP =======================
 
-    /** Thiên kiếp kéo dài ~3 giây rồi gọi onDone. */
+    /** Tên thiên kiếp theo cảnh giới sắp lên. */
+    static String tribulationName(int nextRealm) {
+        if (nextRealm >= 9) return "Cửu Cửu Thiên Kiếp";
+        if (nextRealm >= 6) return "Cửu Trọng Lôi Kiếp";
+        if (nextRealm >= 4) return "Tử Tiêu Lôi Kiếp";
+        return "Tiểu Thiên Kiếp";
+    }
+
+    /** Thiên kiếp: số đạo lôi, độ lớn mây kiếp tăng theo cảnh giới. Xong thì gọi onDone. */
     void tribulation(Player p, int nextRealm, Runnable onDone) {
+        int strikes = nextRealm >= 9 ? 9 : Math.min(8, 3 + nextRealm / 2);
+        int interval = 14;
+        int total = 12 + strikes * interval + 14;
         if (!on("tribulation")) {
             p.getWorld().strikeLightningEffect(p.getLocation());
             onDone.run();
             return;
         }
-        p.showTitle(Title.title(Items.text("&5&lTHIÊN KIẾP GIÁNG LÂM"),
-                Items.text("&7Đang độ kiếp lên &e" + plugin.realmName(nextRealm) + "&7..."),
-                Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(2600), Duration.ofMillis(300))));
+        String name = tribulationName(nextRealm);
+        Color cloudColor = nextRealm >= 9 ? Color.fromRGB(0x550000) : nextRealm >= 6 ? Color.fromRGB(0x3A0066) : Color.fromRGB(0x6A0DAD);
+        double cloudR = 2.5 + nextRealm * 0.35;
+        double dmg = plugin.getConfig().getDouble("effects.tribulation-damage", 0);
+
+        p.showTitle(Title.title(Items.text("&5&l" + name.toUpperCase()),
+                Items.text("&7Độ kiếp lên &e" + plugin.realmName(nextRealm) + " &8- &c" + strikes + " đạo thiên lôi"),
+                Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(2500), Duration.ofMillis(400))));
+        p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SLOWNESS, total, 3, false, false, false));
+        if (nextRealm >= 8) {
+            p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.DARKNESS, 60, 0, false, false, false));
+        }
         sound(p.getLocation(), "minecraft:entity.wither.ambient", 0.8f, 0.5f);
+
+        // Thiên địa dị tượng: báo cả server, nổi giông
+        if (nextRealm >= plugin.getConfig().getInt("effects.announce-min-realm", 5)) {
+            plugin.getServer().broadcast(Items.text("&5⚡ Thiên địa biến sắc! &e" + p.getName()
+                    + " &5đang độ &c" + name + " &5để bước vào &e" + plugin.realmName(nextRealm) + "&5!"));
+            for (Player o : plugin.getServer().getOnlinePlayers()) {
+                if (!o.equals(p)) o.playSound(o.getLocation(), "minecraft:entity.lightning_bolt.thunder", 0.4f, 0.6f);
+            }
+            if (nextRealm >= 6 && on("tribulation-storm")) {
+                World w = p.getWorld();
+                w.setStorm(true);
+                w.setThundering(true);
+                w.setWeatherDuration(total + 200);
+                w.setThunderDuration(total + 200);
+            }
+        }
+
+        new BukkitRunnable() {
+            int t = 0;
+            int done = 0;
+            int lastStrike = -100;
+            Location lastAt = null;
+
+            @Override
+            public void run() {
+                if (!p.isOnline()) {
+                    cancel();
+                    return;
+                }
+                Location l = p.getLocation();
+                World w = p.getWorld();
+                double rot = t * 0.2;
+
+                // Mây kiếp hai tầng xoáy ngược chiều
+                Location cloud = l.clone().add(0, 6, 0);
+                int pts = (int) (cloudR * 8);
+                for (int i = 0; i < pts; i++) {
+                    double a = rot + Math.PI * 2 * i / pts;
+                    double r = cloudR + Math.sin(t * 0.3 + i) * 0.5;
+                    w.spawnParticle(Particle.LARGE_SMOKE, cloud.clone().add(Math.cos(a) * r, 0, Math.sin(a) * r), 1, 0, 0.1, 0, 0);
+                    double b = -rot + Math.PI * 2 * i / pts;
+                    w.spawnParticle(Particle.DUST, cloud.clone().add(Math.cos(b) * r * 0.6, 0.5, Math.sin(b) * r * 0.6),
+                            1, 0, 0, 0, 0, dust(cloudColor, 2.5f));
+                }
+                // Tia điện lóe trong mây, mưa tia lửa rơi xuống
+                w.spawnParticle(Particle.ELECTRIC_SPARK, cloud, 6, cloudR / 2, 0.3, cloudR / 2, 0.1);
+                if (t % 3 == 0) w.spawnParticle(Particle.FALLING_OBSIDIAN_TEAR, cloud, 4, cloudR / 2, 0.2, cloudR / 2, 0);
+                // Linh khí bị hút lên
+                w.spawnParticle(Particle.REVERSE_PORTAL, l.clone().add(0, 1, 0), 10, 0.4, 0.8, 0.4, 0.05);
+
+                // Vòng cảnh báo đỏ co lại trước mỗi đạo lôi
+                int next = 12 + done * interval;
+                if (done < strikes && next - t <= 8 && next - t >= 0) {
+                    ring(l.clone().add(0, 0.1, 0), 0.4 + (next - t) * 0.3, 24, Particle.DUST, dust(Color.fromRGB(0xFF2222), 1.2f));
+                }
+
+                // Giáng lôi
+                if (done < strikes && t == next) {
+                    done++;
+                    boolean last = done == strikes;
+                    Location at = last ? l : l.clone().add(rnd(1.2), 0, rnd(1.2));
+                    w.strikeLightningEffect(at);
+                    if (nextRealm >= 6) { // lôi phụ đánh xung quanh
+                        w.strikeLightningEffect(l.clone().add(rnd(5), 0, rnd(5)));
+                        w.strikeLightningEffect(l.clone().add(rnd(5), 0, rnd(5)));
+                    }
+                    w.spawnParticle(Particle.ELECTRIC_SPARK, at.clone().add(0, 1, 0), 80, 0.6, 1.2, 0.6, 0.4);
+                    w.spawnParticle(Particle.DUST, at.clone().add(0, 1, 0), 30, 0.4, 1, 0.4, 0, dust(Color.fromRGB(0xBB88FF), 1.5f));
+                    sound(l, "minecraft:entity.lightning_bolt.thunder", 1f, 0.7f + done * 0.05f);
+                    sound(l, "minecraft:entity.lightning_bolt.impact", 1f, 0.8f);
+                    if (last && nextRealm >= 6) {
+                        w.spawnParticle(Particle.EXPLOSION_EMITTER, l, 1);
+                        w.spawnParticle(Particle.SONIC_BOOM, l.clone().add(0, 1, 0), 1);
+                        sound(l, "minecraft:entity.warden.sonic_boom", 1f, 0.7f);
+                    }
+                    if (dmg > 0 && p.getHealth() - dmg >= 1) p.damage(dmg);
+                    p.sendActionBar(Items.text("&5⚡ Đạo thiên lôi thứ &e" + done + "&5/&e" + strikes
+                            + (last ? " &c&l— ĐẠO CUỐI!" : "")));
+                    lastStrike = t;
+                    lastAt = at.clone();
+                }
+                // Sóng xung kích lan ra sau mỗi đạo lôi
+                int since = t - lastStrike;
+                if (lastAt != null && since > 0 && since <= 8) {
+                    ring(lastAt.clone().add(0, 0.15, 0), since * 0.6, 20 + since * 4, Particle.ELECTRIC_SPARK, null);
+                    if (since <= 3) ring(lastAt.clone().add(0, 0.15, 0), since * 0.6, 16, Particle.CLOUD, null);
+                }
+
+                if (++t > total) {
+                    cancel();
+                    onDone.run();
+                }
+            }
+        }.runTaskTimer(plugin, 0L, 1L);
+    }
+
+    // ======================= PHI THĂNG =======================
+
+    /** Màn phi thăng ~12 giây: tiên môn mở, cột kim quang, người bay lên, rồi gọi onDone. */
+    void ascension(Player p, Runnable onDone) {
+        Location origin = p.getLocation().clone();
+        World w = origin.getWorld();
+        Color gold = Color.fromRGB(0xFFD700);
+        Color white = Color.fromRGB(0xFFFFF0);
+
+        plugin.getServer().broadcast(Items.text("&6&l✦ Tiên môn mở rộng! &e" + p.getName()
+                + " &6đang &lPHI THĂNG&6! ✦"));
+        for (Player o : plugin.getServer().getOnlinePlayers()) {
+            o.playSound(o.getLocation(), "minecraft:block.end_portal.spawn", 0.6f, 1.2f);
+            o.showTitle(Title.title(Items.text("&6&l✦ TIÊN MÔN MỞ RỘNG ✦"),
+                    Items.text("&e" + p.getName() + " &7đang phi thăng..."),
+                    Title.Times.times(Duration.ofMillis(300), Duration.ofMillis(2500), Duration.ofMillis(500))));
+        }
+        if (!on("ascension")) {
+            onDone.run();
+            return;
+        }
+        w.setStorm(false);
+        w.setThundering(false);
 
         new BukkitRunnable() {
             int t = 0;
@@ -133,31 +272,93 @@ final class Effects {
                     return;
                 }
                 Location l = p.getLocation();
-                World w = p.getWorld();
-                // Mây kiếp xoay trên đầu
-                Location cloud = l.clone().add(0, 5, 0);
-                double rot = t * 0.25;
-                for (int i = 0; i < 20; i++) {
-                    double a = rot + Math.PI * 2 * i / 20;
-                    double r = 2.5 + Math.sin(t * 0.3 + i) * 0.5;
-                    w.spawnParticle(Particle.LARGE_SMOKE, cloud.clone().add(Math.cos(a) * r, 0, Math.sin(a) * r), 1, 0, 0.1, 0, 0);
+                Location gate = origin.clone().add(0, 16, 0);
+                double rot = t * 0.08;
+
+                // Giai đoạn 1 (0-60): mây tan, kim quang từ trời giáng xuống
+                if (t < 60) {
+                    ring(gate, 2 + t * 0.15, 30, Particle.CLOUD, null);
+                    double reach = 30 - t * 0.5;
+                    for (double y = 30; y >= reach; y -= 1.5) {
+                        w.spawnParticle(Particle.DUST, origin.clone().add(0, y, 0), 3, 0.2, 0.3, 0.2, 0, dust(gold, 2.5f));
+                    }
+                    w.spawnParticle(Particle.CHERRY_LEAVES, origin.clone().add(0, 8, 0), 6, 4, 1, 4, 0);
+                    if (t == 0) sound(origin, "minecraft:block.beacon.power_select", 1f, 0.6f);
+                    if (t == 59) {
+                        p.addPotionEffect(new org.bukkit.potion.PotionEffect(
+                                org.bukkit.potion.PotionEffectType.LEVITATION, 130, 0, false, false, false));
+                        sound(origin, "minecraft:entity.player.levelup", 1f, 0.5f);
+                    }
                 }
-                w.spawnParticle(Particle.DUST, cloud, 10, 1.2, 0.2, 1.2, 0, dust(Color.fromRGB(0x6A0DAD), 2f));
-                // Linh khí bị hút lên trời
-                w.spawnParticle(Particle.REVERSE_PORTAL, l.clone().add(0, 1, 0), 10, 0.4, 0.8, 0.4, 0.05);
-                // Ba đạo thiên lôi
-                if (t == 12 || t == 26 || t == 40) {
-                    Location strike = l.clone().add(rnd(1.5), 0, rnd(1.5));
-                    w.strikeLightningEffect(t == 40 ? l : strike);
-                    w.spawnParticle(Particle.ELECTRIC_SPARK, l.clone().add(0, 1, 0), 60, 0.6, 1, 0.6, 0.3);
-                    sound(l, "minecraft:entity.lightning_bolt.thunder", 1f, 0.8f + t / 100f);
+
+                // Tiên môn: vòng vàng xoay trên trời (từ giây thứ 2)
+                if (t >= 30) {
+                    for (int i = 0; i < 40; i++) {
+                        double a = rot + Math.PI * 2 * i / 40;
+                        w.spawnParticle(Particle.DUST, gate.clone().add(Math.cos(a) * 4, 0, Math.sin(a) * 4), 1, 0, 0, 0, 0, dust(gold, 1.8f));
+                        double b = -rot * 2 + Math.PI * 2 * i / 40;
+                        w.spawnParticle(Particle.DUST, gate.clone().add(Math.cos(b) * 2.5, 0.2, Math.sin(b) * 2.5), 1, 0, 0, 0, 0, dust(white, 1.4f));
+                    }
+                    w.spawnParticle(Particle.END_ROD, gate, 8, 1.5, 0.1, 1.5, 0.02);
+                    // cột sáng từ cổng xuống chỗ người
+                    for (double y = 0; y < 16; y += 1) {
+                        w.spawnParticle(Particle.END_ROD, origin.clone().add(rnd(0.4), y, rnd(0.4)), 1, 0, 0, 0, 0);
+                    }
                 }
-                if (++t > 56) {
+
+                // Giai đoạn 2 (60-190): bay lên, linh quang xoắn quanh người
+                if (t >= 60 && t < 190) {
+                    for (int i = 0; i < 3; i++) {
+                        double a = t * 0.4 + i * Math.PI * 2 / 3;
+                        w.spawnParticle(Particle.DUST, l.clone().add(Math.cos(a) * 1.2, 1 + Math.sin(t * 0.1) * 0.8, Math.sin(a) * 1.2),
+                                2, 0, 0, 0, 0, dust(i == 0 ? gold : white, 1.5f));
+                    }
+                    w.spawnParticle(Particle.TOTEM_OF_UNDYING, l.clone().add(0, 1, 0), 3, 0.3, 0.5, 0.3, 0.1);
+                    w.spawnParticle(Particle.ENCHANT, l.clone().add(0, 1, 0), 10, 0.5, 0.8, 0.5, 1);
+                    if (t % 20 == 0) {
+                        sound(l, "minecraft:block.bell.resonate", 1f, 0.8f + (t - 60) / 200f);
+                        ring(origin.clone().add(0, 0.2, 0), 1 + (t - 60) / 10.0, 40, Particle.DUST, dust(gold, 1.2f));
+                    }
+                }
+
+                // Giai đoạn 3 (190): hóa tiên - bùng nổ ánh sáng
+                if (t == 190) {
+                    w.spawnParticle(Particle.TOTEM_OF_UNDYING, l, 300, 1.5, 1.5, 1.5, 0.8);
+                    w.spawnParticle(Particle.FIREWORK, l, 150, 1, 1, 1, 0.4);
+                    w.spawnParticle(Particle.END_ROD, l, 150, 0.5, 0.5, 0.5, 0.5);
+                    for (int i = 1; i <= 5; i++) ring(l.clone(), i * 1.2, 30 + i * 8, Particle.DUST, dust(i % 2 == 0 ? white : gold, 2f));
+                    p.addPotionEffect(new org.bukkit.potion.PotionEffect(
+                            org.bukkit.potion.PotionEffectType.SLOW_FALLING, 600, 0, false, false, true));
+                    for (Player o : plugin.getServer().getOnlinePlayers()) {
+                        o.playSound(o.getLocation(), "minecraft:ui.toast.challenge_complete", 1f, 0.7f);
+                        o.playSound(o.getLocation(), "minecraft:entity.ender_dragon.growl", 0.4f, 1.5f);
+                    }
+                    pillar(origin, gold);
+                }
+                // Mưa hoa sen vàng sau khi hóa tiên
+                if (t > 190) w.spawnParticle(Particle.CHERRY_LEAVES, l.clone().add(0, 4, 0), 8, 3, 1, 3, 0);
+
+                if (++t > 230) {
                     cancel();
                     onDone.run();
                 }
             }
         }.runTaskTimer(plugin, 0L, 1L);
+    }
+
+    void ascended(Player p) {
+        for (Player o : plugin.getServer().getOnlinePlayers()) {
+            o.showTitle(Title.title(Items.text("&6&l✦ PHI THĂNG THÀNH TIÊN ✦"),
+                    Items.text("&e" + p.getName() + " &7đã chứng đạo thành &6Tiên Nhân"),
+                    Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(4000), Duration.ofMillis(800))));
+        }
+    }
+
+    /** Hào quang Tiên Nhân: vầng sáng trên đầu. */
+    void immortalAura(Player p) {
+        if (!on("realm-aura") || p.isInvisible() || p.getGameMode() == org.bukkit.GameMode.SPECTATOR) return;
+        ring(p.getLocation().add(0, 2.3, 0), 0.35, 12, Particle.DUST, dust(Color.fromRGB(0xFFD700), 0.7f));
+        p.getWorld().spawnParticle(Particle.END_ROD, p.getLocation().add(0, 1, 0), 1, 0.5, 0.7, 0.5, 0.005);
     }
 
     void breakthroughSuccess(Player p, int realm) {

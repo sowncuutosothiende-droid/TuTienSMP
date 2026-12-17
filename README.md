@@ -14,12 +14,14 @@ Chép file .jar vào `plugins/` rồi khởi động lại server.
 - `/tutien sach`: lấy sách hướng dẫn Tu Tiên Nhập Môn (tự tặng khi vào lần đầu)
 - `/tutien check [người]`: kiểm tra tu vi chi tiết (người khác chỉ xem được cảnh giới, op xem đầy đủ)
 - `/tutien toa`: bật/tắt đả tọa
-- `/tutien dotpha`: đột phá
+- `/tutien dotpha`: đột phá (thiên kiếp 3-9 đạo lôi theo cảnh giới)
+- `/tutien phithang`: phi thăng khi đã đạt Chân Tiên và đủ linh khí (thành Tiên Nhân: bay, thêm máu)
 - `/tutien chieu <khinhcong|hoacau|hoixuan|loiphap>`: dùng chiêu
 - `/tutien mua <tukhi|hoihuyet|dokiep>`: mua đan dược (nhận vật phẩm vào túi)
 - `/tutien top`: xếp hạng người đang online
 - `/tutien boss`: triệu hồi Yêu Vương (op)
 - `/tutien kho`: mở kho 45 vật phẩm tu tiên để lấy (op, shift-click lấy cả chồng)
+- `/tutien set <người> <canhgioi|linhkhi> <giá trị>`: chỉnh để thử (op). Cảnh giới nhận tên hoặc số, ví dụ `9` = Độ Kiếp
 - `/tutien give <người> <id> [số]`: đưa vật phẩm (op, chạy được từ console)
 - `/tongmon tao <tên>` (20 linh thạch), `moi <người>`, `vao`, `roi`, `info`
 - `/tutien reload`: tải lại config (op)

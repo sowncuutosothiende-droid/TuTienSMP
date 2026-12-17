@@ -98,12 +98,12 @@ final class Guide {
                 t("&0kiếp lên cảnh giới"),
                 t("&0mới, thêm máu và"),
                 t("&0mở chiêu thức."),
-                Component.empty(),
                 t("&0Thất bại: mất một"),
                 t("&0phần linh khí và"),
                 t("&0bị thương."),
                 Component.empty(),
                 cmd("/tt dotpha", "Đột phá"),
+                cmd("/tt phithang", "Phi thăng (Chân Tiên)"),
                 t("&8Uống Độ Kiếp Đan để"),
                 t("&8tăng tỉ lệ.")));
 
