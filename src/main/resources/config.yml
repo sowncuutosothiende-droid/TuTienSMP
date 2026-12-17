@@ -52,7 +52,10 @@ effects:
   broadcast-sound: true  # cả server nghe tiếng chuông khi có người đột phá
   skills: true           # hiệu ứng chiêu thức
   items: true            # hiệu ứng khi dùng vật phẩm, chém bằng pháp bảo
-  boss: true             # hiệu ứng Yêu Vương xuất thế / bị trảm
+  boss: true             # hiệu ứng boss xuất thế / bị trảm
+  kill-absorb: true      # đốm linh khí bay từ xác quái về người giết
+  join: true             # đại năng (từ join-announce-min-realm) hoặc Tiên Nhân vào server có hiệu ứng + thông báo
+  join-announce-min-realm: 6
 
 # Phi thăng: đạt cảnh giới cuối (Chân Tiên) + đủ linh khí, gõ /tutien phithang
 ascension:
@@ -60,3 +63,29 @@ ascension:
   health: 20             # máu cộng thêm sau phi thăng (2 = 1 tim)
   flight: true           # Tiên Nhân được bay ở chế độ sinh tồn
   tab: "&6✦ Tiên Nhân ✦"  # tên hiện trong bảng Tab
+
+# ===== Sự kiện server (op mở tay: /tutien sukien <tên>, dừng: /tutien sukien dung) =====
+events:
+  auto: true                 # tự mở sự kiện ngẫu nhiên
+  interval-minutes: 40       # mỗi bao nhiêu phút
+  min-players: 1             # cần ít nhất bao nhiêu người online
+  enable:
+    linh_khi_trieu: true     # Linh Khí Triều Tịch: linh khí x2
+    thu_trieu: true          # Yêu Thú Triều: quái tràn ra từ vết nứt
+    boss_xam_lan: true       # Boss ngẫu nhiên xâm lấn
+    thien_tai_dia_bao: true  # Rương báu xuất hiện
+  qi-tide-minutes: 10
+  qi-tide-multiplier: 2
+  beast-tide-minutes: 5
+  beast-tide-wave-seconds: 12
+  beast-tide-max-per-player: 12
+  treasure-minutes: 10
+  treasure-loot:
+    - { item: trung_pham_linh_thach, chance: 1.0, amount: 3 }
+    - { item: thuong_pham_linh_thach, chance: 0.6, amount: 2 }
+    - { item: cuc_pham_linh_thach, chance: 0.2 }
+    - { item: truc_co_dan, chance: 0.5 }
+    - { item: do_kiep_dan, chance: 0.3 }
+    - { item: ngoc_gian_truyen_cong, chance: 0.4 }
+    - { item: nhan_sam, chance: 0.6, amount: 2 }
+    - { item: loi_phap_chan_kinh, chance: 0.05 }

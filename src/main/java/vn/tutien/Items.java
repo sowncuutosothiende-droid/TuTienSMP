@@ -192,7 +192,7 @@ final class Items implements Listener {
         }
     }
 
-    private List<Drop> readDrops(List<Map<?, ?>> list) {
+    List<Drop> readDrops(List<Map<?, ?>> list) {
         List<Drop> drops = new ArrayList<>();
         for (Map<?, ?> m : list) {
             String item = String.valueOf(m.get("item"));
@@ -630,7 +630,7 @@ final class Items implements Listener {
         }
         if (e.getEntity() instanceof LivingEntity victim) {
             for (PotionEffect eff : d.hitEffects()) victim.addPotionEffect(eff);
-            plugin.effects().weaponHit(victim, Effects.color(d.realm()));
+            plugin.effects().weaponHit(p, victim, Effects.color(d.realm()));
         }
     }
 
@@ -686,7 +686,7 @@ final class Items implements Listener {
         return out;
     }
 
-    private void roll(Drop drop, Location at, List<ItemStack> into) {
+    void roll(Drop drop, Location at, List<ItemStack> into) {
         ThreadLocalRandom rng = ThreadLocalRandom.current();
         if (rng.nextDouble() >= drop.chance()) return;
         ItemStack it = make(defs.get(drop.item()), rng.nextInt(drop.min(), drop.max() + 1));

@@ -165,6 +165,22 @@ final class Guide {
                 Component.empty(),
                 cmd("/tt sach", "Lấy lại sách này")));
 
+        pages.add(page(
+                t("&4&lVIII. GIANG HỒ"),
+                Component.empty(),
+                t("&1NPC: &0chuột phải vào"),
+                t("&0Đan Các, Tàng Kinh"),
+                t("&0Các để mua đồ;"),
+                t("&0Nhiệm Vụ Đường giao"),
+                t("&0việc mỗi ngày."),
+                Component.empty(),
+                t("&1Sự kiện: &0Linh Khí"),
+                t("&0Triều (x2), Yêu Thú"),
+                t("&0Triều, Boss xâm lấn,"),
+                t("&0Thiên Tài Địa Bảo."),
+                t("&8Boss chia thưởng theo"),
+                t("&8% sát thương.")));
+
         m.addPages(pages.toArray(new Component[0]));
         it.setItemMeta(m);
         return it;

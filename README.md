@@ -51,3 +51,12 @@ Thư mục `resourcepack/` (bản nén sẵn: `TuTienPack.zip`), dành cho Minec
 2. `server.properties`: `resource-pack=<link>` và `resource-pack-sha1=<mã sha1 của file zip>`.
 3. `plugins/TuTienSMP/config.yml`: `use-item-model: true`, rồi `/tutien reload`.
    Đồ đã có trong túi từ trước vẫn giữ hình cũ, lấy đồ mới là thấy hình mới.
+
+## Boss, sự kiện, NPC (bản 1.7.0)
+- **Boss** (`bosses.yml`): 6 boss - Yêu Vương, Huyết Ma Lão Tổ, Băng Hồn Yêu Cơ, Hỏa Diễm Ma Quân, Thiên Ma, Cổ Ma Pháp Sư.
+  Có thanh máu, 11 loại chiêu (sét, dậm đất, triệu hồi, hỏa vũ, băng phong, hút máu, thuấn di, mây độc, lao tới, gầm, thiên thạch),
+  cuồng bạo ở 50% máu, chia thưởng theo % sát thương. Lệnh: `/tutien boss <id>`.
+- **Sự kiện** (`config.yml` mục `events`): Linh Khí Triều Tịch, Yêu Thú Triều, Boss Xâm Lấn, Thiên Tài Địa Bảo.
+  Tự mở mỗi 40 phút, hoặc `/tutien sukien <tên>`, dừng bằng `/tutien sukien dung`.
+- **NPC** (`npcs.yml`): `/tutien npc tao <dan_cac|tang_kinh_cac|nhiem_vu>`, xóa: `/tutien npc xoa`.
+  Đan Các và Tàng Kinh Các bán đồ bằng linh thạch, Nhiệm Vụ Đường giao nhiệm vụ hằng ngày.

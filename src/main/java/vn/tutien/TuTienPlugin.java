@@ -60,7 +60,9 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
     private Guide guide;
     private Effects effects;
     private final Set<UUID> tribulating = new HashSet<>();
-    private final Set<UUID> bosses = new HashSet<>();
+    private Bosses bosses;
+    private Events events;
+    private Npcs npcs;
 
     private static final String[] ROOTS = {"Kim", "Mộc", "Thủy", "Hỏa", "Thổ", "Thiên"};
 
@@ -88,6 +90,15 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
         loadRealms();
         items = new Items(this);
         items.load();
+        bosses = new Bosses(this);
+        bosses.load();
+        events = new Events(this);
+        npcs = new Npcs(this);
+        npcs.load();
+        getServer().getPluginManager().registerEvents(bosses, this);
+        getServer().getPluginManager().registerEvents(events, this);
+        getServer().getPluginManager().registerEvents(npcs, this);
+        getServer().getScheduler().runTaskTimer(this, bosses::tick, 10L, 10L);
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(items, this);
         getServer().getScheduler().runTaskTimer(this, () -> {
@@ -97,8 +108,8 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
                 effects.aura(pl, realm(pl));
                 if (isAscended(pl)) effects.immortalAura(pl);
             }
-            bosses.removeIf(id -> !(getServer().getEntity(id) instanceof LivingEntity b) || !b.isValid());
-            for (UUID id : bosses) effects.bossAura((LivingEntity) getServer().getEntity(id));
+            events.tick();
+            npcs.tick();
         }, 20L, 20L);
         getServer().getOnlinePlayers().forEach(p -> { applyHealth(p); root(p); });
     }
@@ -136,6 +147,17 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
             getLogger().warning("Không có cảnh giới tên '" + v + "', dùng Phàm Nhân.");
             return 0;
         }
+    }
+
+    Items items() { return items; }
+    Bosses bosses() { return bosses; }
+    Events events() { return events; }
+    NamespacedKey bossKey() { return bossKey; }
+
+    @Override
+    public void onDisable() {
+        if (bosses != null) bosses.cleanup();
+        if (events != null) events.cleanup();
     }
 
     boolean isBoss(Entity e) {
@@ -276,7 +298,8 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
         for (UUID id : meditating) {
             Player p = getServer().getPlayer(id);
             if (p == null) continue;
-            setQi(p, qi(p) + gain * (root(p).equals("Thiên") ? 2 : 1) * boostMult(p));
+            setQi(p, qi(p) + gain * (root(p).equals("Thiên") ? 2 : 1) * boostMult(p) * events.qiMultiplier());
+            npcs.addProgress(p, "meditate", null, 1);
             effects.meditate(p, realm(p));
             p.sendActionBar(Component.text("Đang đả tọa... " + status(p), NamedTextColor.AQUA));
         }
@@ -294,6 +317,8 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
             reloadConfig();
             loadRealms();
             items.load();
+            bosses.load();
+            npcs.load();
             getServer().getOnlinePlayers().forEach(this::applyHealth);
             say(sender, "Đã tải lại cấu hình và vật phẩm.", NamedTextColor.GREEN);
             return true;
@@ -369,7 +394,30 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
             case "chieu" -> skill(p, args.length > 1 ? args[1].toLowerCase() : "");
             case "mua" -> buy(p, args.length > 1 ? args[1].toLowerCase() : "");
             case "top" -> top(p);
-            case "boss" -> spawnBoss(p);
+            case "boss" -> {
+                if (!p.hasPermission("tutien.admin")) say(p, "Bạn không có quyền.", NamedTextColor.RED);
+                else {
+                    String id = args.length > 1 ? args[1].toLowerCase() : "yeu_vuong";
+                    if (bosses.spawn(id, p.getLocation()) == null)
+                        say(p, "Không có boss '" + id + "'. Có: " + String.join(", ", bosses.ids()), NamedTextColor.RED);
+                }
+            }
+            case "sukien" -> {
+                if (!p.hasPermission("tutien.admin")) say(p, "Bạn không có quyền.", NamedTextColor.RED);
+                else if (args.length < 2) say(p, "Dùng: /tutien sukien <" + String.join("|", Events.TYPES) + "|dung>", NamedTextColor.YELLOW);
+                else if (args[1].equalsIgnoreCase("dung")) { events.stop(); say(p, "Đã dừng sự kiện.", NamedTextColor.GREEN); }
+                else if (!events.start(args[1].toLowerCase()))
+                    say(p, "Không mở được (đang có sự kiện khác, sai tên, hoặc không tìm được chỗ).", NamedTextColor.RED);
+            }
+            case "npc" -> {
+                if (!p.hasPermission("tutien.admin")) say(p, "Bạn không có quyền.", NamedTextColor.RED);
+                else if (args.length > 2 && args[1].equalsIgnoreCase("tao")) {
+                    if (!npcs.create(args[2].toLowerCase(), p.getLocation()))
+                        say(p, "Loại NPC: " + String.join(", ", Npcs.TYPES.keySet()), NamedTextColor.RED);
+                } else if (args.length > 1 && args[1].equalsIgnoreCase("xoa")) {
+                    say(p, npcs.removeNearest(p) ? "Đã xóa NPC." : "Không có NPC nào trong 5 khối.", NamedTextColor.YELLOW);
+                } else say(p, "Dùng: /tutien npc tao <" + String.join("|", Npcs.TYPES.keySet()) + "> hoặc /tutien npc xoa", NamedTextColor.YELLOW);
+            }
             default -> { return false; }
         }
         return true;
@@ -661,14 +709,19 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
         List<String> options = new ArrayList<>();
         if (args.length == 1) {
             options.addAll(Arrays.asList("check", "sach", "toa", "dotpha", "phithang", "chieu", "mua", "top"));
-            if (sender.hasPermission("tutien.admin")) options.addAll(Arrays.asList("kho", "give", "set", "boss", "reload"));
+            if (sender.hasPermission("tutien.admin")) options.addAll(Arrays.asList("kho", "give", "set", "boss", "sukien", "npc", "reload"));
         } else if (args.length == 2) {
             switch (args[0].toLowerCase()) {
                 case "chieu" -> options.addAll(SKILLS);
                 case "mua" -> options.addAll(Arrays.asList("tukhi", "hoihuyet", "dokiep"));
+                case "boss" -> options.addAll(bosses.ids());
+                case "sukien" -> { options.addAll(Events.TYPES); options.add("dung"); }
+                case "npc" -> options.addAll(Arrays.asList("tao", "xoa"));
                 case "check", "give", "set" -> getServer().getOnlinePlayers().forEach(pl -> options.add(pl.getName()));
                 default -> { }
             }
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("npc") && args[1].equalsIgnoreCase("tao")) {
+            options.addAll(Npcs.TYPES.keySet());
         } else if (args.length == 3 && args[0].equalsIgnoreCase("set") && sender.hasPermission("tutien.admin")) {
             options.addAll(Arrays.asList("canhgioi", "linhkhi"));
         } else if (args.length == 3 && args[0].equalsIgnoreCase("give") && sender.hasPermission("tutien.admin")) {
@@ -685,26 +738,6 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
                 .sorted(Comparator.<Player>comparingInt(this::realm).thenComparingDouble(this::qi).reversed())
                 .limit(10)
                 .forEach(p -> say(viewer, p.getName() + " - " + realms.get(realm(p)).name(), NamedTextColor.WHITE));
-    }
-
-    private void spawnBoss(Player p) {
-        if (!p.hasPermission("tutien.admin")) {
-            say(p, "Bạn không có quyền.", NamedTextColor.RED);
-            return;
-        }
-        effects.bossSpawn(p.getLocation());
-        Husk spawned = p.getWorld().spawn(p.getLocation(), Husk.class, boss -> {
-            boss.customName(Component.text("Yêu Vương", NamedTextColor.DARK_RED));
-            boss.setCustomNameVisible(true);
-            boss.setAdult();
-            boss.setRemoveWhenFarAway(false);
-            boss.getPersistentDataContainer().set(bossKey, PersistentDataType.BOOLEAN, true);
-            boss.getAttribute(Attribute.MAX_HEALTH).setBaseValue(300);
-            boss.getAttribute(Attribute.ATTACK_DAMAGE).setBaseValue(12);
-            boss.setHealth(300);
-        });
-        bosses.add(spawned.getUniqueId());
-        getServer().broadcast(Component.text("Yêu Vương đã xuất thế!", NamedTextColor.DARK_RED));
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -739,16 +772,12 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
     public void onKill(EntityDeathEvent e) {
         Player killer = e.getEntity().getKiller();
         if (killer == null || !(e.getEntity() instanceof Monster)) return;
-        if (e.getEntity().getPersistentDataContainer().has(bossKey)) {
-            addStones(killer, 50);
-            setQi(killer, qi(killer) + 500);
-            getServer().broadcast(Component.text(killer.getName() + " đã trảm Yêu Vương!", NamedTextColor.GOLD));
-            effects.bossDeath(e.getEntity().getLocation());
-            return;
-        }
+        if (e.getEntity().getPersistentDataContainer().has(bossKey)) return; // thưởng boss ở Bosses
         if (ThreadLocalRandom.current().nextDouble() < 0.2) addStones(killer, 1);
-        double gain = getConfig().getDouble("qi-per-kill", 15);
+        double gain = getConfig().getDouble("qi-per-kill", 15) * events.qiMultiplier()
+                * (events.isTideMob(e.getEntity()) ? 2 : 1);
         setQi(killer, qi(killer) + gain);
+        effects.absorb(e.getEntity().getLocation().add(0, 1, 0), killer);
         killer.sendActionBar(Component.text("+" + (long) gain + " linh khí", NamedTextColor.GREEN));
     }
 
@@ -757,6 +786,8 @@ public final class TuTienPlugin extends JavaPlugin implements Listener {
         applyHealth(e.getPlayer());
         root(e.getPlayer());
         applyFlight(e.getPlayer());
+        events.showBar(e.getPlayer());
+        effects.join(e.getPlayer(), realm(e.getPlayer()), isAscended(e.getPlayer()));
         if (getConfig().getBoolean("guide-book-on-first-join", true)
                 && !e.getPlayer().getPersistentDataContainer().has(guideKey)) {
             giveGuide(e.getPlayer(), false);

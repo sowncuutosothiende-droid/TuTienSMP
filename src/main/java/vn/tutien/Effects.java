@@ -49,15 +49,15 @@ final class Effects {
         return REALM_COLORS[Math.max(0, Math.min(realm, REALM_COLORS.length - 1))];
     }
 
-    private static Particle.DustOptions dust(Color c, float size) {
+    static Particle.DustOptions dust(Color c, float size) {
         return new Particle.DustOptions(c, size);
     }
 
-    private static void sound(Location at, String key, float volume, float pitch) {
+    static void sound(Location at, String key, float volume, float pitch) {
         at.getWorld().playSound(at, key, volume, pitch);
     }
 
-    private static void ring(Location center, double radius, int points, Particle particle, Object data) {
+    static void ring(Location center, double radius, int points, Particle particle, Object data) {
         World w = center.getWorld();
         for (int i = 0; i < points; i++) {
             double a = Math.PI * 2 * i / points;
@@ -383,7 +383,7 @@ final class Effects {
     }
 
     /** Cột sáng phóng lên trời. */
-    private void pillar(Location base, Color c) {
+    void pillar(Location base, Color c) {
         new BukkitRunnable() {
             int y = 0;
 
@@ -502,10 +502,72 @@ final class Effects {
         }
     }
 
-    void weaponHit(LivingEntity victim, Color c) {
+    /** Kiếm khí: vệt chém hình vòng cung trước mặt + tia lửa trên mục tiêu. */
+    void weaponHit(Player attacker, LivingEntity victim, Color c) {
         if (!on("items")) return;
-        victim.getWorld().spawnParticle(Particle.DUST, victim.getLocation().add(0, victim.getHeight() / 2, 0),
-                12, 0.3, 0.4, 0.3, 0, dust(c, 1.2f));
+        World w = victim.getWorld();
+        Location eye = attacker.getEyeLocation().subtract(0, 0.3, 0);
+        Vector fwd = eye.getDirection().setY(0);
+        if (fwd.lengthSquared() < 0.01) fwd = new Vector(1, 0, 0);
+        fwd.normalize();
+        Vector side = new Vector(-fwd.getZ(), 0, fwd.getX());
+        for (int i = -6; i <= 6; i++) {
+            double a = i / 6.0 * 1.1;
+            Vector off = fwd.clone().multiply(Math.cos(a) * 1.6).add(side.clone().multiply(Math.sin(a) * 1.6));
+            w.spawnParticle(Particle.DUST, eye.clone().add(off).add(0, -i * 0.04, 0), 1, 0, 0, 0, 0, dust(c, 1.3f));
+        }
+        w.spawnParticle(Particle.DUST, victim.getLocation().add(0, victim.getHeight() / 2, 0), 12, 0.3, 0.4, 0.3, 0, dust(c, 1.2f));
+        w.spawnParticle(Particle.ENCHANTED_HIT, victim.getLocation().add(0, victim.getHeight() / 2, 0), 8, 0.3, 0.4, 0.3, 0.2);
+    }
+
+    /** Hút linh khí: đốm sáng bay từ xác quái về người giết. */
+    void absorb(Location from, Player to) {
+        if (!on("kill-absorb")) return;
+        new BukkitRunnable() {
+            int t = 0;
+            final Location cur = from.clone();
+
+            @Override
+            public void run() {
+                if (!to.isOnline() || to.getWorld() != cur.getWorld() || t++ > 20) {
+                    cancel();
+                    return;
+                }
+                Vector target = to.getLocation().add(0, 1, 0).toVector();
+                Vector d = target.clone().subtract(cur.toVector());
+                if (d.length() < 0.8) {
+                    to.getWorld().spawnParticle(Particle.ENCHANT, to.getLocation().add(0, 1.5, 0), 15, 0.3, 0.3, 0.3, 1);
+                    to.getWorld().spawnParticle(Particle.END_ROD, to.getLocation().add(0, 1, 0), 3, 0.2, 0.3, 0.2, 0.02);
+                    cancel();
+                    return;
+                }
+                cur.add(d.normalize().multiply(0.9));
+                cur.getWorld().spawnParticle(Particle.DUST, cur, 2, 0.05, 0.05, 0.05, 0, dust(Color.fromRGB(0x66FFCC), 1.1f));
+                cur.getWorld().spawnParticle(Particle.SOUL, cur, 1, 0, 0, 0, 0.005);
+            }
+        }.runTaskTimer(plugin, 2L, 1L);
+    }
+
+    /** Đại năng / Tiên Nhân vào server. */
+    void join(Player p, int realm, boolean ascended) {
+        if (!on("join")) return;
+        int min = plugin.getConfig().getInt("effects.join-announce-min-realm", 6);
+        if (!ascended && realm < min) return;
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            if (!p.isOnline()) return;
+            Location l = p.getLocation();
+            if (ascended) {
+                plugin.getServer().broadcast(Items.text("&6✦ Tiên Nhân &e" + p.getName() + " &6giáng lâm nhân gian! ✦"));
+                pillar(l, Color.fromRGB(0xFFD700));
+                p.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, l.clone().add(0, 1, 0), 80, 0.5, 1, 0.5, 0.4);
+                for (Player o : plugin.getServer().getOnlinePlayers()) o.playSound(o.getLocation(), "minecraft:block.bell.resonate", 0.6f, 1.2f);
+            } else {
+                plugin.getServer().broadcast(Items.text("&5⚡ Đại năng &e" + plugin.realmName(realm) + " &f" + p.getName() + " &5xuất quan!"));
+                for (int i = 1; i <= 3; i++) ring(l.clone().add(0, 0.1, 0), i * 1.2, 24 + i * 6, Particle.DUST, dust(color(realm), 1.4f));
+                p.getWorld().spawnParticle(Particle.END_ROD, l.clone().add(0, 1, 0), 40, 0.5, 1, 0.5, 0.05);
+                sound(l, "minecraft:block.beacon.power_select", 1f, 1.4f);
+            }
+        }, 40L);
     }
 
     // ======================= YÊU VƯƠNG =======================
@@ -536,7 +598,7 @@ final class Effects {
         for (Player p : w.getPlayers()) p.playSound(p.getLocation(), "minecraft:ui.toast.challenge_complete", 0.8f, 0.8f);
     }
 
-    private static double rnd(double r) {
+    static double rnd(double r) {
         return (Math.random() * 2 - 1) * r;
     }
 }

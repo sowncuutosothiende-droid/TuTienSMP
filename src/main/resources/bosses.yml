@@ -1,0 +1,129 @@
+# ===================== BOSS TU TIÊN =====================
+# Triệu hồi: /tutien boss <id>   (không ghi id = Yêu Vương)
+# type: loại sinh vật Minecraft | health, damage | speed (0 = mặc định) | scale: độ to
+# bar: màu thanh máu (RED, PURPLE, BLUE, GREEN, YELLOW, PINK, WHITE) | color: màu hào quang
+# weapon/helmet: trang bị | reward: thưởng (chia theo % sát thương, người đứng đầu x1.5)
+# Còn 50% máu boss sẽ CUỒNG BẠO: nhanh hơn, mạnh hơn, ra chiêu dồn dập.
+#
+# Chiêu (abilities), mỗi chiêu có cooldown (giây) và name (tên hiện cho người chơi):
+#   lightning  {count, damage}         vòng cảnh báo rồi giáng sét
+#   shockwave  {radius, damage}        nhảy lên đập đất, hất văng
+#   summon     {mob, count}            triệu hồi lâu la qua vết nứt
+#   fire_rain  {seconds}               mưa cầu lửa
+#   frost      {radius, damage}        đóng băng xung quanh
+#   blood_drain {radius, damage}       hút máu hồi cho boss
+#   teleport                           thuấn di ra sau lưng
+#   poison     {radius}                mây độc
+#   dash       {damage}                lao tới chém
+#   roar       {radius}                gầm: yếu, tối mắt, chậm
+#   meteor     {radius, damage}        thiên thạch rơi
+
+bosses:
+  yeu_vuong:
+    name: "&4&lYêu Vương"
+    type: HUSK
+    health: 300
+    damage: 12
+    scale: 1.5
+    bar: RED
+    color: "#880000"
+    weapon: IRON_AXE
+    reward: { qi: 500, stones: 50 }
+    drops:
+      - { item: yeu_dan, chance: 1.0, amount: "1-2" }
+    abilities:
+      - { type: shockwave, cooldown: 12, radius: 6, damage: 8, name: "Yêu Lực Chấn Địa" }
+      - { type: summon, cooldown: 25, mob: ZOMBIE, count: 3, name: "Bách Yêu Triệu Hoán" }
+      - { type: roar, cooldown: 30, radius: 12, name: "Yêu Vương Hống" }
+
+  huyet_ma_lao_to:
+    name: "&c&lHuyết Ma Lão Tổ"
+    type: WITHER_SKELETON
+    health: 650
+    damage: 14
+    scale: 1.6
+    bar: RED
+    color: "#AA0000"
+    weapon: NETHERITE_SWORD
+    reward: { qi: 1500, stones: 100 }
+    drops:
+      - { item: cuong_bao_dan, chance: 0.6 }
+      - { item: huyet_sat_phu, chance: 1.0, amount: "2-4" }
+    abilities:
+      - { type: blood_drain, cooldown: 14, radius: 9, damage: 5, name: "Huyết Tế Đại Pháp" }
+      - { type: dash, cooldown: 8, damage: 12, name: "Huyết Ảnh Trảm" }
+      - { type: summon, cooldown: 25, mob: SKELETON, count: 4, name: "Bạch Cốt Quân" }
+      - { type: lightning, cooldown: 18, count: 3, damage: 8, name: "Huyết Lôi" }
+
+  bang_hon_yeu_co:
+    name: "&b&lBăng Hồn Yêu Cơ"
+    type: STRAY
+    health: 450
+    damage: 10
+    scale: 1.4
+    bar: BLUE
+    color: "#66CCFF"
+    weapon: BOW
+    helmet: BLUE_ICE
+    reward: { qi: 1000, stones: 70 }
+    drops:
+      - { item: bang_tam_lien, chance: 1.0, amount: "2-3" }
+      - { item: bang_phong_phu, chance: 0.8, amount: "1-2" }
+    abilities:
+      - { type: frost, cooldown: 12, radius: 8, damage: 5, name: "Vạn Lý Băng Phong" }
+      - { type: teleport, cooldown: 10, name: "Băng Ảnh Thuấn Di" }
+      - { type: summon, cooldown: 25, mob: STRAY, count: 3, name: "Băng Hồn Vệ" }
+
+  hoa_diem_ma_quan:
+    name: "&6&lHỏa Diễm Ma Quân"
+    type: BLAZE
+    health: 500
+    damage: 12
+    scale: 1.8
+    bar: YELLOW
+    color: "#FF6600"
+    reward: { qi: 1200, stones: 80 }
+    drops:
+      - { item: hoa_diem_phu, chance: 1.0, amount: "2-4" }
+      - { item: tien_linh_thach, chance: 0.3 }
+    abilities:
+      - { type: fire_rain, cooldown: 15, seconds: 4, name: "Hỏa Vũ Lưu Tinh" }
+      - { type: meteor, cooldown: 20, radius: 4, damage: 14, name: "Thiên Hỏa Phần Thế" }
+      - { type: summon, cooldown: 30, mob: BLAZE, count: 2, name: "Hỏa Linh" }
+
+  thien_ma:
+    name: "&5&lThiên Ma"
+    type: RAVAGER
+    health: 1000
+    damage: 16
+    scale: 1.3
+    bar: PURPLE
+    color: "#6600AA"
+    reward: { qi: 3000, stones: 200 }
+    drops:
+      - { item: cuc_pham_linh_thach, chance: 1.0, amount: "2-3" }
+      - { item: tran_yeu_thap, chance: 0.25 }
+      - { item: do_kiep_dan, chance: 0.5 }
+    abilities:
+      - { type: shockwave, cooldown: 10, radius: 8, damage: 12, name: "Thiên Ma Chấn Thế" }
+      - { type: dash, cooldown: 7, damage: 16, name: "Ma Ảnh Xung Kích" }
+      - { type: roar, cooldown: 22, radius: 16, name: "Thiên Ma Hống" }
+      - { type: meteor, cooldown: 25, radius: 5, damage: 18, name: "Ma Tinh Trụy Lạc" }
+
+  co_ma_phap_su:
+    name: "&2&lCổ Ma Pháp Sư"
+    type: EVOKER
+    health: 400
+    damage: 8
+    scale: 1.5
+    bar: GREEN
+    color: "#33AA33"
+    reward: { qi: 1000, stones: 70 }
+    drops:
+      - { item: loi_phap_chan_kinh, chance: 0.4 }
+      - { item: ngoc_gian_truyen_cong, chance: 0.6 }
+    abilities:
+      - { type: poison, cooldown: 10, radius: 4, name: "Vạn Độc Vụ" }
+      - { type: lightning, cooldown: 14, count: 4, damage: 7, name: "Ngũ Lôi Chính Pháp" }
+      - { type: teleport, cooldown: 12, name: "Súc Địa Thành Thốn" }
+      - { type: summon, cooldown: 25, mob: WITCH, count: 2, name: "Cổ Ma Đồ Đệ" }

@@ -1,0 +1,44 @@
+# ===================== NPC =====================
+# Đặt NPC (op): /tutien npc tao <dan_cac|tang_kinh_cac|nhiem_vu>   Xóa NPC gần nhất: /tutien npc xoa
+# Chuột phải vào NPC để mua đồ / nhận nhiệm vụ.
+
+shops:
+  dan_cac:
+    title: "&5Đan Các"
+    items:
+      - { item: tu_khi_dan, price: 10 }
+      - { item: hoi_xuan_dan, price: 5 }
+      - { item: huyet_khi_dan, price: 12, realm: "Luyện Khí" }
+      - { item: truc_co_dan, price: 40, realm: "Luyện Khí" }
+      - { item: boi_nguyen_dan, price: 60, realm: "Trúc Cơ" }
+      - { item: do_kiep_dan, price: 30 }
+      - { item: phong_hanh_phu, price: 6 }
+      - { item: kim_cang_phu, price: 12, realm: "Luyện Khí" }
+      - { item: hoa_diem_phu, price: 15, realm: "Luyện Khí" }
+      - { item: loi_phu, price: 25, realm: "Trúc Cơ" }
+      - { item: linh_thao, price: 2, amount: 4 }
+      - { item: hac_thiet_dan_lo, price: 80, realm: "Luyện Khí" }
+  tang_kinh_cac:
+    title: "&6Tàng Kinh Các"
+    items:
+      - { item: khinh_cong_bi_tich, price: 30, realm: "Luyện Khí" }
+      - { item: hoa_cau_quyet, price: 30, realm: "Luyện Khí" }
+      - { item: hoi_xuan_quyet, price: 80, realm: "Trúc Cơ" }
+      - { item: loi_phap_chan_kinh, price: 200, realm: "Kim Đan" }
+      - { item: ngoc_gian_truyen_cong, price: 50, realm: "Luyện Khí" }
+      - { item: dao_moc_kiem, price: 15 }
+      - { item: thanh_phong_kiem, price: 80, realm: "Luyện Khí" }
+      - { item: phat_tran, price: 60, realm: "Luyện Khí" }
+      - { item: bat_quai_kinh, price: 150, realm: "Trúc Cơ" }
+      - { item: ngoai_mon_lenh_bai, price: 20 }
+
+# Nhiệm vụ hằng ngày: mỗi người nhận ngẫu nhiên 1 nhiệm vụ mỗi ngày.
+# type: kill (giết quái, mob: chỉ một loại), mine (đào quặng), meditate (số giây đả tọa)
+quests:
+  - { id: diet_yeu, name: "Trảm 30 yêu thú", type: kill, amount: 30, qi: 300, stones: 10, items: { tu_khi_dan: 2 } }
+  - { id: diet_zombie, name: "Diệt 15 Thi Quỷ (Zombie)", type: kill, mob: ZOMBIE, amount: 15, qi: 200, stones: 8 }
+  - { id: diet_xuong, name: "Diệt 15 Bạch Cốt (Skeleton)", type: kill, mob: SKELETON, amount: 15, qi: 200, stones: 8 }
+  - { id: diet_nhen, name: "Diệt 10 Độc Chu (Spider)", type: kill, mob: SPIDER, amount: 10, qi: 200, stones: 8, items: { yeu_nhan: 1 } }
+  - { id: dao_quang, name: "Khai thác 25 khoáng mạch", type: mine, amount: 25, qi: 250, stones: 12, items: { ha_pham_linh_thach: 3 } }
+  - { id: da_toa, name: "Đả tọa 10 phút", type: meditate, amount: 600, qi: 400, stones: 6, items: { ngoc_gian_truyen_cong: 1 } }
+  - { id: diet_creeper, name: "Diệt 8 Bạo Yêu (Creeper)", type: kill, mob: CREEPER, amount: 8, qi: 250, stones: 10 }
