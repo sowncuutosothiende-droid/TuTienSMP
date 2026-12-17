@@ -1,0 +1,480 @@
+# ===================== VẬT PHẨM TU TIÊN =====================
+# Tạm thời dùng hình vật phẩm vanilla (material). Khi có resource pack,
+# bật "use-item-model: true" trong config.yml: mỗi món sẽ dùng model tutien:<id>.
+#
+# Các trường của một vật phẩm:
+#   name, material, category, realm (tên cảnh giới hoặc số thứ tự), lore, model (custom model data)
+#   glint: có hiệu ứng lấp lánh     color: màu (chỉ cho POTION)     stack: số chồng tối đa
+#   consume: dùng xong mất 1 cái (mặc định true)    cooldown: giây hồi (lưu lâu dài)
+#   weapon: { damage, speed }        hit-effects: hiệu ứng gây cho mục tiêu khi chém
+#   passive: hiệu ứng khi cầm trên tay (chính hoặc phụ)
+#   use: hành động khi chuột phải:
+#     qi, heal (số hoặc full), stones, effects ["LOẠI:giây:cấp"], breakthrough (cộng % đột phá),
+#     learn (khinhcong|hoacau|hoixuan|loiphap), boost { multiplier, seconds },
+#     fireball (số quả), lightning (sát thương lên mục tiêu), alchemy (tỉ lệ thành đan, mở lò),
+#     aoe { at: self|target, radius, damage, fire, push, effects, particle },
+#     risk { chance, damage } (phản phệ), sound, message
+#   Hiệu ứng cấp 0 = cấp I.
+
+categories:
+  linh_thach: "&bLinh Thạch"
+  dan_duoc: "&dĐan Dược"
+  phu_chu: "&ePhù Chú"
+  bi_tich: "&5Bí Tịch & Ngọc Giản"
+  phap_bao: "&6Pháp Bảo"
+  lenh_bai: "&3Lệnh Bài & Đỉnh"
+  linh_thao: "&aLinh Thảo & Yêu Đan"
+
+items:
+  # ---------------- LINH THẠCH ----------------
+  ha_pham_linh_thach:
+    name: "&7Hạ Phẩm Linh Thạch"
+    material: FLINT
+    category: linh_thach
+    model: 1001
+    realm: 0
+    lore: ["&7Linh thạch thô, linh khí mỏng manh."]
+    use: { qi: 20 }
+  trung_pham_linh_thach:
+    name: "&aTrung Phẩm Linh Thạch"
+    material: EMERALD
+    category: linh_thach
+    model: 1002
+    realm: "Luyện Khí"
+    use: { qi: 80 }
+  thuong_pham_linh_thach:
+    name: "&bThượng Phẩm Linh Thạch"
+    material: DIAMOND
+    category: linh_thach
+    model: 1003
+    realm: "Trúc Cơ"
+    use: { qi: 300 }
+  cuc_pham_linh_thach:
+    name: "&5Cực Phẩm Linh Thạch"
+    material: AMETHYST_SHARD
+    category: linh_thach
+    model: 1004
+    realm: "Kim Đan"
+    use: { qi: 1000 }
+  tien_linh_thach:
+    name: "&6Tiên Linh Thạch"
+    material: RAW_GOLD
+    category: linh_thach
+    model: 1005
+    glint: true
+    realm: "Nguyên Anh"
+    use: { qi: 3000 }
+  hon_don_linh_tinh:
+    name: "&dHỗn Độn Linh Tinh"
+    material: NETHER_STAR
+    category: linh_thach
+    model: 1006
+    glint: true
+    realm: "Hóa Thần"
+    use: { qi: 8000 }
+
+  # ---------------- ĐAN DƯỢC ----------------
+  tu_khi_dan:
+    name: "&9Tụ Khí Đan"
+    material: POTION
+    color: "#3B82F6"
+    stack: 16
+    category: dan_duoc
+    model: 1101
+    realm: 0
+    use: { qi: 100, sound: "minecraft:entity.generic.drink" }
+  hoi_xuan_dan:
+    name: "&aHồi Xuân Đan"
+    material: POTION
+    color: "#22C55E"
+    stack: 16
+    category: dan_duoc
+    model: 1102
+    realm: 0
+    use: { heal: full, effects: ["REGENERATION:5:1"], sound: "minecraft:entity.generic.drink" }
+  truc_co_dan:
+    name: "&eTrúc Cơ Đan"
+    material: POTION
+    color: "#EAB308"
+    stack: 16
+    category: dan_duoc
+    model: 1103
+    realm: "Luyện Khí"
+    lore: ["&7Tăng 25% tỉ lệ đột phá lần tới."]
+    use: { breakthrough: 0.25, sound: "minecraft:entity.generic.drink" }
+  boi_nguyen_dan:
+    name: "&6Bồi Nguyên Đan"
+    material: HONEYCOMB
+    stack: 16
+    category: dan_duoc
+    model: 1104
+    realm: "Trúc Cơ"
+    use: { qi: 500, effects: ["ABSORPTION:60:1"], sound: "minecraft:entity.generic.eat" }
+  huyet_khi_dan:
+    name: "&cHuyết Khí Đan"
+    material: REDSTONE
+    stack: 16
+    category: dan_duoc
+    model: 1105
+    realm: "Luyện Khí"
+    use: { heal: 6, effects: ["STRENGTH:60:0"], sound: "minecraft:entity.generic.eat" }
+  cuong_bao_dan:
+    name: "&4Cuồng Bạo Đan"
+    material: POTION
+    color: "#DC2626"
+    stack: 16
+    category: dan_duoc
+    model: 1106
+    realm: "Trúc Cơ"
+    lore: ["&c30% bị phản phệ."]
+    use:
+      effects: ["STRENGTH:30:2", "SPEED:30:1"]
+      risk: { chance: 0.3, damage: 6 }
+      sound: "minecraft:entity.generic.drink"
+  do_kiep_dan:
+    name: "&5Độ Kiếp Đan"
+    material: POTION
+    color: "#A855F7"
+    stack: 16
+    category: dan_duoc
+    model: 1107
+    glint: true
+    realm: 0
+    lore: ["&7Tăng 20% tỉ lệ đột phá lần tới."]
+    use: { breakthrough: 0.2, sound: "minecraft:entity.generic.drink" }
+
+  # ---------------- PHÙ CHÚ ----------------
+  hoa_diem_phu:
+    name: "&6Hỏa Diễm Phù"
+    material: PAPER
+    category: phu_chu
+    model: 1201
+    realm: "Luyện Khí"
+    lore: ["&7Thiêu đốt mục tiêu và xung quanh."]
+    use:
+      aoe: { at: target, radius: 4, damage: 6, fire: 5, particle: FLAME }
+      sound: "minecraft:item.firecharge.use"
+  loi_phu:
+    name: "&bChưởng Tâm Lôi Phù"
+    material: PAPER
+    category: phu_chu
+    model: 1202
+    realm: "Trúc Cơ"
+    lore: ["&7Giáng sét lên mục tiêu (12 sát thương)."]
+    use: { lightning: 12 }
+  phong_hanh_phu:
+    name: "&aPhong Hành Phù"
+    material: PAPER
+    category: phu_chu
+    model: 1203
+    realm: 0
+    use: { effects: ["SPEED:30:1", "JUMP_BOOST:30:1"], sound: "minecraft:entity.breeze.wind_burst" }
+  huyet_sat_phu:
+    name: "&cHuyết Sát Phù"
+    material: PAPER
+    category: phu_chu
+    model: 1204
+    realm: "Luyện Khí"
+    use: { effects: ["STRENGTH:30:1"], sound: "minecraft:entity.evoker.cast_spell" }
+  kim_cang_phu:
+    name: "&eKim Cang Phù"
+    material: PAPER
+    category: phu_chu
+    model: 1205
+    realm: "Luyện Khí"
+    use: { effects: ["RESISTANCE:30:1", "ABSORPTION:30:1"], sound: "minecraft:block.anvil.land" }
+  bang_phong_phu:
+    name: "&9Băng Phong Phù"
+    material: PAPER
+    category: phu_chu
+    model: 1206
+    realm: "Trúc Cơ"
+    lore: ["&7Đóng băng yêu thú trong 6 khối."]
+    use:
+      aoe: { at: self, radius: 6, damage: 4, effects: ["SLOWNESS:5:3"], particle: SNOWFLAKE }
+      sound: "minecraft:block.glass.break"
+
+  # ---------------- BÍ TỊCH & NGỌC GIẢN ----------------
+  loi_phap_chan_kinh:
+    name: "&5Lôi Pháp Chân Kinh"
+    material: BOOK
+    category: bi_tich
+    model: 1301
+    glint: true
+    realm: "Kim Đan"
+    lore: ["&7Lĩnh ngộ chiêu: Lôi Pháp."]
+    use: { learn: loiphap, sound: "minecraft:item.book.page_turn" }
+  khinh_cong_bi_tich:
+    name: "&fKhinh Công Bí Tịch"
+    material: PAPER
+    category: bi_tich
+    model: 1302
+    realm: "Luyện Khí"
+    lore: ["&7Lĩnh ngộ chiêu: Khinh Công."]
+    use: { learn: khinhcong, sound: "minecraft:item.book.page_turn" }
+  hoa_cau_quyet:
+    name: "&6Hỏa Cầu Quyết"
+    material: PAPER
+    category: bi_tich
+    model: 1303
+    realm: "Luyện Khí"
+    lore: ["&7Lĩnh ngộ chiêu: Hỏa Cầu."]
+    use: { learn: hoacau, sound: "minecraft:item.book.page_turn" }
+  ngoc_gian_truyen_cong:
+    name: "&aNgọc Giản Truyền Công"
+    material: PRISMARINE_SHARD
+    category: bi_tich
+    model: 1304
+    glint: true
+    realm: "Luyện Khí"
+    lore: ["&7Tốc độ đả tọa x2 trong 10 phút."]
+    use: { boost: { multiplier: 2, seconds: 600 }, sound: "minecraft:block.amethyst_block.chime" }
+  hoi_xuan_quyet:
+    name: "&2Hồi Xuân Quyết"
+    material: BOOK
+    category: bi_tich
+    model: 1305
+    realm: "Trúc Cơ"
+    lore: ["&7Lĩnh ngộ chiêu: Hồi Xuân."]
+    use: { learn: hoixuan, sound: "minecraft:item.book.page_turn" }
+  truc_gian_ngo_dao:
+    name: "&eNgộ Đạo Trúc Giản"
+    material: BAMBOO
+    category: bi_tich
+    model: 1306
+    realm: "Luyện Khí"
+    use: { qi: 300, sound: "minecraft:item.book.page_turn" }
+
+  # ---------------- PHÁP BẢO ----------------
+  dao_moc_kiem:
+    name: "&6Đào Mộc Kiếm"
+    material: WOODEN_SWORD
+    category: phap_bao
+    model: 1401
+    realm: 0
+    weapon: { damage: 6, speed: 1.6 }
+  thanh_phong_kiem:
+    name: "&aThanh Phong Kiếm"
+    material: IRON_SWORD
+    category: phap_bao
+    model: 1402
+    realm: "Luyện Khí"
+    weapon: { damage: 9, speed: 1.8 }
+    passive: ["SPEED:0"]
+  han_bang_kiem:
+    name: "&bHàn Băng Kiếm"
+    material: DIAMOND_SWORD
+    category: phap_bao
+    model: 1403
+    glint: true
+    realm: "Kim Đan"
+    weapon: { damage: 12, speed: 1.6 }
+    hit-effects: ["SLOWNESS:3:1"]
+  tu_kim_ho_lo:
+    name: "&6Tử Kim Hồ Lô"
+    material: HONEY_BOTTLE
+    category: phap_bao
+    model: 1404
+    realm: "Trúc Cơ"
+    consume: false
+    cooldown: 120
+    lore: ["&7Thu nạp linh khí trời đất."]
+    use: { qi: 60, heal: 4, sound: "minecraft:block.brewing_stand.brew" }
+  bat_quai_kinh:
+    name: "&eBát Quái Kính"
+    material: SHIELD
+    category: phap_bao
+    model: 1405
+    realm: "Trúc Cơ"
+    lore: ["&7Cầm tay phụ: Kháng Cự I."]
+    passive: ["RESISTANCE:0"]
+  tran_yeu_thap:
+    name: "&6Trấn Yêu Tháp"
+    material: BELL
+    category: phap_bao
+    model: 1406
+    glint: true
+    realm: "Kim Đan"
+    consume: false
+    cooldown: 45
+    lore: ["&7Trấn áp yêu thú trong 8 khối."]
+    use:
+      aoe: { at: self, radius: 8, damage: 4, effects: ["SLOWNESS:8:3", "WEAKNESS:8:1", "GLOWING:8:0"], particle: ENCHANT }
+      sound: "minecraft:block.bell.use"
+  phat_tran:
+    name: "&fPhất Trần"
+    material: FEATHER
+    category: phap_bao
+    model: 1407
+    realm: "Luyện Khí"
+    consume: false
+    cooldown: 8
+    lore: ["&7Phất tay đẩy lùi kẻ địch."]
+    use:
+      aoe: { at: self, radius: 5, damage: 2, push: 1.6, particle: CLOUD }
+      sound: "minecraft:entity.player.attack.sweep"
+
+  # ---------------- LỆNH BÀI & ĐỈNH ----------------
+  hac_thiet_dan_lo:
+    name: "&8Hắc Thiết Đan Lô"
+    material: CAULDRON
+    category: lenh_bai
+    model: 1501
+    realm: "Luyện Khí"
+    consume: false
+    lore: ["&7Luyện đan, tỉ lệ thành đan 70%."]
+    use: { alchemy: 0.7 }
+  tu_dong_dan_dinh:
+    name: "&6Tử Đồng Đan Đỉnh"
+    material: DECORATED_POT
+    category: lenh_bai
+    model: 1502
+    glint: true
+    realm: "Kim Đan"
+    consume: false
+    lore: ["&7Luyện đan, tỉ lệ thành đan 90%."]
+    use: { alchemy: 0.9 }
+  ngoai_mon_lenh_bai:
+    name: "&6Ngoại Môn Lệnh Bài"
+    material: BRICK
+    category: lenh_bai
+    model: 1503
+    realm: 0
+    consume: false
+    cooldown: 86400
+    lore: ["&7Mỗi ngày nhận 2 linh thạch bổng lộc."]
+    use: { stones: 2, sound: "minecraft:entity.experience_orb.pickup" }
+  noi_mon_lenh_bai:
+    name: "&7Nội Môn Lệnh Bài"
+    material: IRON_NUGGET
+    category: lenh_bai
+    model: 1504
+    realm: "Luyện Khí"
+    consume: false
+    cooldown: 86400
+    lore: ["&7Mỗi ngày nhận 5 linh thạch bổng lộc."]
+    use: { stones: 5, sound: "minecraft:entity.experience_orb.pickup" }
+  chan_truyen_lenh_bai:
+    name: "&aChân Truyền Lệnh Bài"
+    material: LIME_DYE
+    category: lenh_bai
+    model: 1505
+    realm: "Trúc Cơ"
+    consume: false
+    cooldown: 86400
+    lore: ["&7Mỗi ngày nhận 10 linh thạch bổng lộc."]
+    use: { stones: 10, sound: "minecraft:entity.experience_orb.pickup" }
+  truong_lao_lenh_bai:
+    name: "&6Trưởng Lão Lệnh Bài"
+    material: GOLD_INGOT
+    category: lenh_bai
+    model: 1506
+    glint: true
+    realm: "Kim Đan"
+    consume: false
+    cooldown: 86400
+    lore: ["&7Mỗi ngày nhận 20 linh thạch bổng lộc."]
+    use: { stones: 20, sound: "minecraft:entity.experience_orb.pickup" }
+  dan_hon_dang:
+    name: "&eDẫn Hồn Đăng"
+    material: LANTERN
+    category: lenh_bai
+    model: 1507
+    realm: "Luyện Khí"
+    consume: false
+    cooldown: 60
+    lore: ["&7Soi sáng đêm tối, lộ diện yêu thú."]
+    use:
+      effects: ["NIGHT_VISION:60:0"]
+      aoe: { at: self, radius: 24, effects: ["GLOWING:15:0"] }
+      sound: "minecraft:block.beacon.activate"
+
+  # ---------------- LINH THẢO & YÊU ĐAN ----------------
+  linh_thao:
+    name: "&aLinh Thảo"
+    material: SHORT_GRASS
+    category: linh_thao
+    model: 1601
+    realm: 0
+    lore: ["&7Nguyên liệu luyện đan."]
+    use: { qi: 10, sound: "minecraft:entity.generic.eat" }
+  bang_tam_lien:
+    name: "&fBăng Tâm Liên"
+    material: LILY_PAD
+    category: linh_thao
+    model: 1602
+    realm: 0
+    lore: ["&7Nguyên liệu luyện đan."]
+    use: { qi: 60, effects: ["FIRE_RESISTANCE:60:0"], sound: "minecraft:entity.generic.eat" }
+  lam_linh_chi:
+    name: "&3Lam Linh Chi"
+    material: WARPED_FUNGUS
+    category: linh_thao
+    model: 1603
+    realm: 0
+    lore: ["&7Nguyên liệu luyện đan."]
+    use: { qi: 40, heal: 4, sound: "minecraft:entity.generic.eat" }
+  nhan_sam:
+    name: "&6Ngàn Năm Nhân Sâm"
+    material: CARROT
+    category: linh_thao
+    model: 1604
+    realm: 0
+    lore: ["&7Nguyên liệu luyện đan."]
+    use: { qi: 150, heal: 10, sound: "minecraft:entity.generic.eat" }
+  yeu_nhan:
+    name: "&2Yêu Nhãn"
+    material: ENDER_EYE
+    category: linh_thao
+    model: 1605
+    realm: "Luyện Khí"
+    lore: ["&7Mắt yêu thú, nhìn thấu bóng tối."]
+    use: { qi: 50, effects: ["NIGHT_VISION:120:0"], sound: "minecraft:entity.generic.eat" }
+  yeu_dan:
+    name: "&6Yêu Đan"
+    material: GLOWSTONE_DUST
+    category: linh_thao
+    model: 1606
+    realm: "Trúc Cơ"
+    lore: ["&7Nội đan yêu thú. &c25% phản phệ."]
+    use: { qi: 400, risk: { chance: 0.25, damage: 6 }, sound: "minecraft:entity.generic.eat" }
+
+# ===================== LUYỆN ĐAN =====================
+# Chuột phải bằng Đan Lô/Đan Đỉnh để mở lò. Thất bại sẽ mất nguyên liệu.
+alchemy:
+  - { result: tu_khi_dan, amount: 2, need: { linh_thao: 3, ha_pham_linh_thach: 1 } }
+  - { result: hoi_xuan_dan, amount: 1, need: { lam_linh_chi: 2, linh_thao: 2 } }
+  - { result: huyet_khi_dan, amount: 1, need: { nhan_sam: 1, linh_thao: 2 } }
+  - { result: truc_co_dan, amount: 1, need: { nhan_sam: 1, bang_tam_lien: 1, trung_pham_linh_thach: 1 } }
+  - { result: boi_nguyen_dan, amount: 1, need: { yeu_dan: 1, lam_linh_chi: 2 } }
+  - { result: cuong_bao_dan, amount: 1, need: { yeu_nhan: 1, huyet_khi_dan: 1 } }
+  - { result: do_kiep_dan, amount: 1, need: { yeu_dan: 2, bang_tam_lien: 2, thuong_pham_linh_thach: 1 } }
+
+# ===================== RƠI ĐỒ =====================
+# Khóa là tên block / quái. Dùng * để khớp mọi tên, ví dụ "*_ORE".
+# Với mob, "*" chỉ áp dụng cho quái thù địch. amount: số hoặc "1-3".
+drops:
+  blocks:
+    SHORT_GRASS: [{ item: linh_thao, chance: 0.03 }]
+    TALL_GRASS: [{ item: linh_thao, chance: 0.05 }]
+    LILY_PAD: [{ item: bang_tam_lien, chance: 0.05 }]
+    BROWN_MUSHROOM: [{ item: lam_linh_chi, chance: 0.08 }]
+    RED_MUSHROOM: [{ item: lam_linh_chi, chance: 0.08 }]
+    CARROTS: [{ item: nhan_sam, chance: 0.02 }]
+    POTATOES: [{ item: nhan_sam, chance: 0.02 }]
+    "*_ORE": [{ item: ha_pham_linh_thach, chance: 0.05 }]
+    EMERALD_ORE: [{ item: trung_pham_linh_thach, chance: 0.3 }]
+    DEEPSLATE_EMERALD_ORE: [{ item: trung_pham_linh_thach, chance: 0.3 }]
+    DIAMOND_ORE: [{ item: thuong_pham_linh_thach, chance: 0.1 }]
+    DEEPSLATE_DIAMOND_ORE: [{ item: thuong_pham_linh_thach, chance: 0.1 }]
+    ANCIENT_DEBRIS: [{ item: cuc_pham_linh_thach, chance: 0.1 }]
+  mobs:
+    "*": [{ item: yeu_dan, chance: 0.02 }]
+    ENDERMAN: [{ item: yeu_nhan, chance: 0.15 }]
+    SPIDER: [{ item: yeu_nhan, chance: 0.05 }]
+    WITCH: [{ item: lam_linh_chi, chance: 0.3, amount: "1-2" }]
+  boss:
+    - { item: yeu_dan, chance: 1.0, amount: "2-4" }
+    - { item: cuc_pham_linh_thach, chance: 1.0 }
+    - { item: loi_phap_chan_kinh, chance: 0.3 }
+    - { item: tran_yeu_thap, chance: 0.1 }

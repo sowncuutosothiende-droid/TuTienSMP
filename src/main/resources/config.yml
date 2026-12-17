@@ -1,0 +1,25 @@
+# Linh khí nhận mỗi giây khi đả tọa
+qi-per-second: 2
+# Linh khí nhận khi giết một quái vật
+qi-per-kill: 15
+# Phần linh khí bị mất khi đột phá thất bại (0.3 = 30%)
+fail-loss: 0.3
+
+# cost: linh khí cần để lên cảnh giới này
+# chance: tỉ lệ thành công (0-1)
+# health: máu cộng thêm (2 = 1 tim)
+realms:
+  - { name: "Phàm Nhân", cost: 0,     chance: 1.0, health: 0 }
+  - { name: "Luyện Khí", cost: 100,   chance: 0.9, health: 4 }
+  - { name: "Trúc Cơ",   cost: 500,   chance: 0.7, health: 8 }
+  - { name: "Kim Đan",   cost: 2000,  chance: 0.5, health: 14 }
+  - { name: "Nguyên Anh", cost: 6000, chance: 0.4, health: 20 }
+  - { name: "Hóa Thần",  cost: 15000, chance: 0.3, health: 30 }
+
+# Bật true thì chiêu thức phải học từ bí tịch (Khinh Công Bí Tịch, Hỏa Cầu Quyết...) mới dùng được
+skills-need-book: false
+
+# Vật phẩm tu tiên khai báo trong items.yml.
+# Tạm thời đồ dùng hình vanilla. Khi đã cài resource pack TuTienPack, bật true
+# để mỗi món dùng model riêng (tutien:<id>). Đồ cũ cần lấy lại mới đổi hình.
+use-item-model: false
